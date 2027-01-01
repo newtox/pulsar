@@ -64,11 +64,11 @@ python3 -m venv .venv
 
 ## Setup
 
-1. Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and paste it under *Setup → Gemini key …*
+1. Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and paste it under *Settings → Gemini key …*
 2. Choose **Pulsar-Mic** as the microphone in Discord, in your games and for your stream. It's there while Pulsar runs, so let it start at login if you use it every day
-3. Pulsar listens to the default microphone of your system. Choose another one under *Setup → Microphone …*
+3. Pulsar listens to the default microphone of your system. Choose another one under *Settings → Microphone …*
 4. Pick a language and press **Test** to hear yourself
-5. For subtitles, use *Setup → Copy address of the subtitles for speaking* and add a browser source with it, e.g. 1920 × 300
+5. For subtitles, use *File → Copy address of the subtitles for speaking* and add a browser source with it, e.g. 1920 × 300
 
 ### Listening to others
 
@@ -80,7 +80,7 @@ python3 -m venv .venv
 - While the translation speaks, only this program gets quieter. *Original meanwhile → As loud as before* leaves it alone
 - You hear the translation on your default output. A stream that captures your whole desktop sound carries it too, one that captures single programs doesn't
 - It works best with voices only. Music and game sounds count as something to translate
-- Your viewers can read the translation too: *Setup → Copy address of the subtitles for listening* gives you a browser source for it
+- Your viewers can read the translation too: *File → Copy address of the subtitles for listening* gives you a browser source for it
 
 ### Twitch reward
 
@@ -100,9 +100,9 @@ Viewers redeem channel points, write a language into the text field and you spea
 
 ### With Equinox
 
-If the audio mixer [Equinox](https://github.com/newtox/equinox) (0.10.0 or newer) is installed, Pulsar uses its channels instead of Pulsar-Mic. Then you don't have to choose another microphone anywhere. *Setup → Work with Equinox* turns this on and off.
+If the audio mixer [Equinox](https://github.com/newtox/equinox) (0.10.0 or newer) is installed, Pulsar uses its channels instead of Pulsar-Mic. Then you don't have to choose another microphone anywhere. *Settings → Work with Equinox* turns this on and off.
 
-- **Speaking**: route your microphone to at least one of B1, B2 and B3, and keep one virtual input free for the AI voice. Pulsar uses HW1 and V1, others can be chosen under *Setup → Equinox channels …*. During a translation, it takes the microphone off its outputs and puts the AI voice there. The fader of the virtual input changes how loud it is
+- **Speaking**: route your microphone to at least one of B1, B2 and B3, and keep one virtual input free for the AI voice. Pulsar uses HW1 and V1, others can be chosen under *Settings → Equinox channels …*. During a translation, it takes the microphone off its outputs and puts the AI voice there. The fader of the virtual input changes how loud it is
 - **Only one output**: if the microphone goes to several outputs, e.g. B1 for Discord and B2 for the stream, choose under **AI voice on** which of them get the translation. The window says who keeps hearing your own voice
 - **Listening**: instead of a program, you choose a virtual input, e.g. V2 with Discord on it. It can't be the one of the AI voice. The translation is played directly on the headphones of that channel, so nobody else hears it. To turn the original down, Pulsar moves the channel's fader, so it also gets quieter in your stream if the channel is routed there
 
@@ -138,7 +138,7 @@ Only programs on this computer can use them. Websites are refused, so an open pa
 The AppImage checks GitHub for a new release a few seconds after it starts. If there is one, it asks whether to install it: Pulsar downloads the new AppImage, checks it against the release checksum, replaces the old file and restarts. If the file name contains the version, the new file gets the new version in its name, and the menu entry and the autostart entry are moved to it.
 
 - *Help → Check for updates …* checks right away
-- *Help → Check for updates at start* turns the automatic check off
+- *Settings → Check for updates at start* turns the automatic check off
 - *Help → Show AppImage in file manager* opens the folder the AppImage is in (with `install.sh`: *Show installation folder*)
 - *Skip this version* hides an update until the next one comes out
 - When Pulsar starts hidden in the tray, the update shows up as a tray notification and the dialog opens when you open the window
@@ -229,7 +229,7 @@ src/pulsar/
 2. Set `_language_name` and translate the values, also the names under `_languages`. Keep `{placeholders}` unchanged
 3. Run `pytest`. It checks that every string is translated and the placeholders match
 
-The new language shows up under *View → Language* automatically.
+The new language shows up under *Settings → Language* automatically.
 
 ## Contributing
 
