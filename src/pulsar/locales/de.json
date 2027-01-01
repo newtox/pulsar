@@ -207,5 +207,15 @@
   "Copy address of the subtitles for speaking": "Adresse der Untertitel beim Sprechen kopieren",
   "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren",
   "Your microphone may still be off: {error}": "Dein Mikrofon ist vielleicht noch aus: {error}",
-  "The original may still be quiet: {error}": "Das Original ist vielleicht noch leise: {error}"
+  "The original may still be quiet: {error}": "Das Original ist vielleicht noch leise: {error}",
+  "pactl is missing. Install pulseaudio-utils.": "pactl fehlt. Installiere pulseaudio-utils.",
+  "The sound system refuses: {error}": "Das Tonsystem lehnt ab: {error}",
+  "The connection to Pulsar's own device is gone.": "Die Verbindung zum eigenen Gerät von Pulsar ist weg.",
+  "Your microphone is muted.": "Dein Mikrofon ist stummgeschaltet.",
+  "The microphone is gone.": "Das Mikrofon ist weg.",
+  "The chosen microphone isn't connected.": "Das gewählte Mikrofon ist nicht angeschlossen.",
+  "There is no microphone.": "Es gibt kein Mikrofon.",
+  "No program plays sound. Start one first.": "Kein Programm spielt Ton ab. Starte zuerst eins.",
+  "Choose the microphone you speak into. In Discord, in games and for your stream, choose Pulsar-Mic instead: it carries your voice, and the AI voice during a translation.": "Wähle das Mikrofon, in das du sprichst. In Discord, in Spielen und für deinen Stream wählst du stattdessen Pulsar-Mic: Darüber kommt deine Stimme und während einer Übersetzung die KI-Stimme.",
+  "Default of the system": "Standard des Systems"
 }

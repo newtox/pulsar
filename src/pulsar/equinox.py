@@ -242,6 +242,7 @@ class EquinoxMixer:
 
     # The setting that holds what to listen to.
     source_key = "listen_source"
+    virtual_microphone = None
 
     def __init__(self, cfg):
         self.cfg = cfg

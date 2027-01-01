@@ -10,6 +10,7 @@ from .i18n import tr
 from .languages import language_names
 from .listener import Listener
 from .server import Overlay, Server
+from .solo import SoloMixer
 from .translator import TranslationError, Translator
 
 RETRY_SECONDS = 3
@@ -116,9 +117,14 @@ class Engine:
             "output": self.cfg["output"] if self.cfg["output"] in self.outputs else "",
             "test_device": tr("your headphones") if test else None, "needs_key": not self.cfg["gemini_key"],
             "error": self._error(), "text": self._text(translator, running),
+            # What to choose as the microphone in other programs. With Equinox, nothing changes there.
+            "virtual_microphone": self.mixer.virtual_microphone if self.mixer else None,
             "listening": self.listener.is_running(), "listen_text": self._listen_text(),
             "listen_error": None if self.listener.is_running() else self.listener.error or None,
         }
+
+    def uses_equinox(self):
+        return self.cfg["mixer"] == "equinox" or self.cfg["mixer"] == "auto" and equinox.CONFIG_FILE.exists()
 
     def subtitles(self):
         """What others just said, translated. Empty if the user only wants to hear it."""
@@ -188,8 +194,9 @@ class Engine:
         """Waits for the sound, and sets it up again when a device was gone or others were chosen."""
         while True:
             self.changed.clear()
-            if self.mixer is None:
-                await self._change_mixer(equinox.EquinoxMixer(self.cfg))
+            kind = equinox.EquinoxMixer if self.uses_equinox() else SoloMixer
+            if type(self.mixer) is not kind:
+                await self._change_mixer(kind(self.cfg))
             output = self.mixer.output()
             translator = Translator(self.cfg, output, self.overlay)
             try:

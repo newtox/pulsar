@@ -12,10 +12,14 @@ DEFAULTS = {
     "theme": "dark", "accent": DEFAULT_ACCENT, "language": "", "window": None, "close_to_tray": True,
     "update_check": True, "skipped_version": "", "menu_entry_asked": False, "gemini_key": "",
     "spoken": "de", "target": "en", "seconds": 60, "microphone": "HW1", "voice_input": "V1",
+    # Whether to work with the channels of Equinox. "auto" does if Equinox is installed.
+    "mixer": "auto",
+    # Without Equinox: the microphone, or empty for the default one of the system.
+    "solo_microphone": "",
     # The only output of the microphone that gets the translation, or empty for all of them.
     "output": "",
-    # Listening to others. An empty source means the first virtual input that isn't used for the AI voice.
-    "listen_source": "", "listen_target": "de", "listen_output": "both",
+    # Listening to others: a channel of Equinox, or a program without it. Empty means the first one there is.
+    "listen_source": "", "listen_app": "", "listen_target": "de", "listen_output": "both",
     # How many dB the original gets quieter while the translation is spoken.
     "listen_original": 12,
     # The channel and its fader from before it was turned down, so it can be put back after a crash.
@@ -23,6 +27,7 @@ DEFAULTS = {
     # The routes in Equinox from before a translation, so they can be put back after a crash.
     "routes": None,
 }
+MIXERS = ("auto", "equinox", "solo")
 LISTEN_OUTPUTS = ("both", "voice", "subtitles")
 ORIGINAL_STEPS = (0, 12, 60)
 # The window and the translator save from different threads.
@@ -41,7 +46,7 @@ def normalize(data):
     if isinstance(data, dict):
         cfg.update({key: value for key, value in data.items()
                     if key in DEFAULTS and (DEFAULTS[key] is None or type(value) is type(DEFAULTS[key]))})
-    allowed = {"theme": THEMES, "accent": ACCENTS, "spoken": LANGUAGES, "target": LANGUAGES,
+    allowed = {"theme": THEMES, "mixer": MIXERS, "accent": ACCENTS, "spoken": LANGUAGES, "target": LANGUAGES,
                "listen_target": LANGUAGES, "listen_output": LISTEN_OUTPUTS, "listen_original": ORIGINAL_STEPS,
                "seconds": range(MIN_SECONDS, MAX_SECONDS + 1)}
     for key, values in allowed.items():

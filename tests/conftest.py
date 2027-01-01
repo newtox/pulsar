@@ -13,7 +13,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pulsar import config, equinox, listener, outputs, translator  # noqa: E402
+from pulsar import config, equinox, listener, outputs, solo, translator  # noqa: E402
 from pulsar.engine import Engine  # noqa: E402
 
 CHANNELS = [
@@ -173,7 +173,8 @@ def engine(cfg, mixer, monkeypatch):
     """The engine with a fake Equinox, sound and Gemini, on a free port."""
     monkeypatch.setattr(equinox, "Recorder", FakeRecorder)
     monkeypatch.setattr(listener, "Recorder", FakeRecorder)
-    for module in (equinox, outputs):
+    monkeypatch.setattr(solo, "Recorder", FakeRecorder)
+    for module in (equinox, outputs, solo):
         monkeypatch.setattr(module, "Player", FakePlayer)
     monkeypatch.setattr(FakePlayer, "played", [])
 
