@@ -217,5 +217,9 @@
   "There is no microphone.": "Es gibt kein Mikrofon.",
   "No program plays sound. Start one first.": "Kein Programm spielt Ton ab. Starte zuerst eins.",
   "Choose the microphone you speak into. In Discord, in games and for your stream, choose Pulsar-Mic instead: it carries your voice, and the AI voice during a translation.": "Wähle das Mikrofon, in das du sprichst. In Discord, in Spielen und für deinen Stream wählst du stattdessen Pulsar-Mic: Darüber kommt deine Stimme und während einer Übersetzung die KI-Stimme.",
-  "Default of the system": "Standard des Systems"
+  "Default of the system": "Standard des Systems",
+  "Work with Equinox": "Mit Equinox arbeiten",
+  "In Discord, in games and for your stream, choose {microphone} as the microphone.": "Wähle in Discord, in Spielen und für deinen Stream {microphone} als Mikrofon.",
+  "Microphone …": "Mikrofon …",
+  "Everything this program plays is sent to Google, also what others say. Tell them before.": "Alles, was dieses Programm abspielt, geht an Google, auch die Stimmen der anderen. Sag ihnen vorher Bescheid."
 }

@@ -8,7 +8,7 @@ from ..config import save_config
 from ..constants import APP_NAME, RESOURCES
 from ..i18n import available_languages, tr
 from ..languages import language_names, same_language, search
-from .channels import ChannelsDialog
+from .channels import ChannelsDialog, MicrophoneDialog
 from .icons import icon
 from .key_dialog import KeyDialog
 from .listen import ListenPage
@@ -156,7 +156,11 @@ class MainWindow(QtWidgets.QMainWindow):
 
         setup = bar.addMenu(tr("&Setup"))
         self._mark(setup.addAction(tr("Gemini key …"), self.enter_key), "key")
-        self._mark(setup.addAction(tr("Equinox channels …"), self.choose_channels), "route")
+        self.devices_action = self._mark(setup.addAction("", self.choose_devices), "route")
+        equinox = setup.addAction(tr("Work with Equinox"))
+        equinox.setCheckable(True)
+        equinox.setChecked(self.engine.uses_equinox())
+        equinox.toggled.connect(self.use_equinox)
         setup.addSeparator()
         self._mark(setup.addAction(tr("Copy address of the subtitles for speaking"),
                                    lambda: self.copy_address("/")), "copy")
@@ -263,6 +267,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.spoken.setCurrentIndex(self.spoken.findData(state["speaks"]))
             self.fill_languages()
         self._show_outputs(state["outputs"], state["output"])
+        if microphone := state["virtual_microphone"]:
+            self.output_hint.setText(
+                tr("In Discord, in games and for your stream, choose {microphone} as the microphone.",
+                   microphone=microphone))
+            self.output_hint.show()
+        self.devices_action.setText(tr("Microphone …") if microphone else tr("Equinox channels …"))
         self.duration.setCurrentIndex(self.duration.findData(self.cfg["seconds"]))
         item = self.list.currentItem()
         ready = item is not None and not state["needs_key"] and state["state"] != "waiting"
@@ -304,13 +314,26 @@ class MainWindow(QtWidgets.QMainWindow):
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self.change("gemini_key", dialog.key())
 
-    def choose_channels(self):
-        """Lets the user choose which Equinox channels are used."""
-        dialog = ChannelsDialog(self, self.engine.mixer.channels, self.cfg)
+    def choose_devices(self):
+        """Lets the user choose the microphone, and with Equinox the channel of the AI voice."""
+        mixer = self.engine.mixer
+        with_equinox = self.engine.uses_equinox()
+        # While it changes from one to the other, there is nothing to choose yet.
+        if not hasattr(mixer, "channels" if with_equinox else "microphones"):
+            return
+        dialog = (ChannelsDialog(self, mixer.channels, self.cfg) if with_equinox
+                  else MicrophoneDialog(self, mixer.microphones, self.cfg))
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
-            self._set("microphone", dialog.microphone.currentData())
-            self._set("voice_input", dialog.voice_input.currentData())
+            if with_equinox:
+                self._set("microphone", dialog.microphone.currentData())
+                self._set("voice_input", dialog.voice_input.currentData())
+            else:
+                self._set("solo_microphone", dialog.microphone.currentData())
             self.engine.reconnect()
+
+    def use_equinox(self, on):
+        self._set("mixer", "equinox" if on else "solo")
+        self.engine.reconnect()
 
     def address(self, path):
         return f"http://127.0.0.1:{self.engine.port}{path}"
