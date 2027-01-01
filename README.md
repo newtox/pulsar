@@ -18,6 +18,7 @@ Speak another language live with an AI voice. Pulsar listens to your microphone,
 - **Hear yourself**: if you like, you hear the live translation too. It can be switched on and off while the AI speaks
 - **Listen**: others speak their language, you hear yours on your headphones and read it in subtitles, in the window or as a browser source. Both directions work at the same time
 - **Subtitles** of what you really say, as a browser source for your stream
+- **Twitch reward**: viewers choose with channel points which language you speak next. If something doesn't work, they get their points back
 - **Ready for stream decks**: simple web addresses start and stop everything
 - Start at login, tray icon that shows a running translation, dark, light and system theme with five accent colors
 - **Updates itself**: the AppImage finds new releases and installs them with one click
@@ -81,6 +82,22 @@ python3 -m venv .venv
 - It works best with voices only. Music and game sounds count as something to translate
 - Your viewers can read the translation too: *Setup → Copy address of the subtitles for listening* gives you a browser source for it
 
+### Twitch reward
+
+Viewers redeem channel points, write a language into the text field and you speak it for a while. Your channel has to be affiliate or partner, because only those have channel points.
+
+1. Open the *Twitch* tab and press **Sign in to Twitch**. Your browser opens Twitch: check that it shows the same code and that you are signed in with your streaming channel, then confirm
+2. Choose how long a translation lasts
+3. Press **Show the reward** when your stream starts. The first time, Pulsar creates it for 1000 points with a cooldown of 10 minutes
+4. *Price and name …* opens the reward on Twitch. Pulsar keeps everything you change there
+
+- Viewers can write names and codes: *Japanese*, *Japanisch*, *日本語* or *ja*. Small typos and sentences work too
+- They get their points back if Pulsar doesn't know the language, if you speak it yourself, if another translation is running, or if something goes wrong. For that, leave *Skip reward requests queue* turned off on Twitch
+- If you turn off the text field on Twitch, the reward always uses the language chosen in the *Speak* tab
+- The reward is only visible while it's switched on. Pulsar hides it when it quits, and it's off after every start
+- Only rewards that Pulsar created work. Twitch doesn't let a program manage any others
+- Pulsar may only manage channel point rewards. *Sign out* deletes the login from your computer, and under [Connections](https://www.twitch.tv/settings/connections) on Twitch you can take the access away
+
 ### With Equinox
 
 If the audio mixer [Equinox](https://github.com/newtox/equinox) (0.10.0 or newer) is installed, Pulsar uses its channels instead of Pulsar-Mic. Then you don't have to choose another microphone anywhere. *Setup → Work with Equinox* turns this on and off.
@@ -106,6 +123,7 @@ Pulsar answers web addresses on this computer, so any button that can open one w
 | `…/api/monitor` | You hear the live translation yourself, or not anymore. `?to=on` and `?to=off` don't switch it over |
 | `…/api/output?only=B2` | With Equinox: translates only on B2, or on all outputs without `only=` |
 | `…/api/listen` | Starts or stops listening to others. `?to=on` and `?to=off` don't switch it over |
+| `…/api/reward` | Shows or hides the Twitch reward. `?to=on` and `?to=off` don't switch it over |
 | `…/api/speaks?lang=de` | The language you speak. It can't be translated into |
 | `…/api/status` | What is going on, as JSON |
 | `…/api/languages` | All languages with their codes |
@@ -129,7 +147,8 @@ The AppImage checks GitHub for a new release a few seconds after it starts. If t
 ## Files
 
 - Settings and the Gemini key: `~/.config/pulsar/config.json`, only readable by you
-- If that file can't be read, it's kept as `config.json.broken` and Pulsar starts fresh
+- The Twitch login: `~/.config/pulsar/twitch.json`, only readable by you. Never share it
+- If the settings can't be read, they're kept as `config.json.broken` and Pulsar starts fresh
 - When connections came and went: `~/.local/state/pulsar/pulsar.log`. What was said isn't in it
 
 ## Development
@@ -140,6 +159,12 @@ pip install -e ".[dev]"
 ruff check .
 pytest
 ```
+
+### Environment variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PULSAR_TWITCH_CLIENT_ID` | the ID in `constants.py` | The Twitch app that streamers sign in to. For a fork, register your own at [dev.twitch.tv](https://dev.twitch.tv/console/apps) with the client type *Public* |
 
 ### Releasing a new version
 
@@ -168,6 +193,9 @@ src/pulsar/
 ├── listener.py     translating what others say
 ├── solo.py         Pulsar-Mic, and listening to a single program
 ├── equinox.py      the same with the channels of Equinox
+├── reward.py       the Twitch reward and its redemptions
+├── twitch.py       signing in to Twitch
+├── wishes.py       which language a viewer wrote
 ├── outputs.py      playing the translation, and turning the original down
 ├── devices.py      recording and playing sound
 ├── log.py          the log file
@@ -183,6 +211,7 @@ src/pulsar/
 └── ui/
     ├── window.py     main window
     ├── listen.py     the tab for listening
+    ├── twitch.py     the tab for the Twitch reward
     ├── key_dialog.py entering the Gemini key
     ├── channels.py   choosing the microphone or the Equinox channels
     ├── dialogs.py    what the dialogs share
