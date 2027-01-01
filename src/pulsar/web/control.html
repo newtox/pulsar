@@ -82,6 +82,7 @@
     <button id="toggle"></button>
   </div>
   <button id="listen" type="button"></button>
+  <button id="reward" type="button"></button>
 </form>
 <script>
   const { texts, languages: names } = __DATA__;
@@ -149,6 +150,9 @@
     $("monitor").ariaPressed = Boolean(state.monitor);
     $("listen").textContent = state.listening ? texts.listen_stop : texts.listen;
     $("listen").disabled = !state.listening && state.needs_key;
+    $("reward").hidden = !state.can_reward;
+    $("reward").textContent = state.reward ? texts.reward_stop : texts.reward;
+    $("reward").title = state.reward_text ?? "";
     $("listen").title = state.listen_text ?? "";
   }
 
@@ -214,6 +218,7 @@
   $("spoken").onchange = () => call(`/api/speaks?lang=${$("spoken").value}`);
   $("output").onchange = () => call(`/api/output?only=${$("output").value}`);
   $("listen").onclick = () => call(`/api/listen?to=${state.listening ? "off" : "on"}`);
+  $("reward").onclick = () => call(`/api/reward?to=${state.reward ? "off" : "on"}`);
   $("monitor").onclick = () => call(`/api/monitor?to=${state.monitor ? "off" : "on"}`);
   $("test").onclick = () => start("test");
   $("search").oninput = filter;

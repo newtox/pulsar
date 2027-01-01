@@ -5,7 +5,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from .. import __version__, desktop_entry
 from ..accents import accent_icon, accent_names
 from ..config import save_config
-from ..constants import APP_NAME, RESOURCES
+from ..constants import APP_NAME, RESOURCES, TWITCH_CLIENT_ID
 from ..i18n import available_languages, tr
 from ..languages import language_names, same_language, search
 from .channels import ChannelsDialog, MicrophoneDialog
@@ -14,6 +14,7 @@ from .key_dialog import KeyDialog
 from .listen import ListenPage
 from .locate import install_path, reveal, show_location_label
 from .style import COLORS, apply_theme
+from .twitch import TwitchPage
 from .update import Updater
 
 ICON_PATH = RESOURCES / "icon.png"
@@ -139,6 +140,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tabs.addTab(speak, tr("Speak"))
         self.listen_page = ListenPage(self)
         self.tabs.addTab(self.listen_page, tr("Listen"))
+        # A build without the ID can't sign in anybody.
+        self.twitch_page = None
+        if TWITCH_CLIENT_ID:
+            self.twitch_page = TwitchPage(self, [(duration_name(seconds), seconds) for seconds in
+                                                 sorted({*DURATIONS, self.cfg["reward_seconds"]})])
+            self.tabs.addTab(self.twitch_page, "Twitch")
         self.note = QtWidgets.QLabel()
         self.note.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
         self.statusBar().addWidget(self.note, 1)
@@ -287,6 +294,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.test_button.setEnabled(ready and not running)
         self.monitor_button.setChecked(state["monitor"])
         self.listen_page.refresh(state)
+        if self.twitch_page:
+            self.twitch_page.refresh()
         if self.tray is not None:
             self.tray.show_state(state)
 

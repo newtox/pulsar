@@ -20,6 +20,7 @@ def page_texts():
             "nothing": tr("Nothing found. Your own language isn't listed."), "duration": tr("Duration"),
             "monitor": tr("Hear yourself"), "monitor_hint": tr("You hear the translation that the others get"),
             "listen": tr("Translate others"), "listen_stop": tr("Stop listening"),
+            "reward": tr("Show the reward"), "reward_stop": tr("Hide the reward"),
             "offline": tr("{app} isn't running.", app="Pulsar")}
 
 
@@ -137,14 +138,17 @@ class Server:
             elif name == "monitor":
                 wanted = {"on": True, "off": False}.get(query.get("to"), not cfg["monitor"])
                 self.engine.set_monitor(wanted)
+            elif name == "reward":
+                reward = self.engine.reward
+                reward.switch({"on": True, "off": False}.get(query.get("to"), not reward.active))
             elif name == "speaks" and "lang" in query:
                 self.engine.set("spoken", language)
             elif name == "output" and query.get("only", "") in ("", *self.engine.outputs):
                 self.engine.set("output", query.get("only", ""))
             elif name != "status":
                 return 404, {"error": "Use start, test, stop, toggle, status, languages, speaks?lang=, "
-                                      "output?only=B2, without only= for all of them, or listen and monitor, which "
-                                      "switch over without to=on or to=off"}
+                                      "output?only=B2, without only= for all of them, or listen, monitor and "
+                                      "reward, which switch over without to=on or to=off"}
         except TranslationError as e:
             return 400, {"error": str(e)}
         return 200, self.engine.state()

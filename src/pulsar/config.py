@@ -3,7 +3,7 @@ import os
 import threading
 
 from .accents import ACCENTS, DEFAULT_ACCENT
-from .constants import CONFIG_DIR, CONFIG_FILE
+from .constants import CONFIG_FILE
 from .languages import LANGUAGES
 
 THEMES = ("dark", "light", "system")
@@ -28,6 +28,9 @@ DEFAULTS = {
     "routes": None,
     # Whether the user hears the own translation too.
     "monitor": False,
+    # The Twitch reward: how long it lasts, whether it's visible right now so it can be hidden after a crash,
+    # and whether it has got its text field.
+    "reward_seconds": 300, "reward_visible": False, "reward_asks": False,
 }
 MIXERS = ("auto", "equinox", "solo")
 LISTEN_OUTPUTS = ("both", "voice", "subtitles")
@@ -50,7 +53,8 @@ def normalize(data):
                     if key in DEFAULTS and (DEFAULTS[key] is None or type(value) is type(DEFAULTS[key]))})
     allowed = {"theme": THEMES, "mixer": MIXERS, "accent": ACCENTS, "spoken": LANGUAGES, "target": LANGUAGES,
                "listen_target": LANGUAGES, "listen_output": LISTEN_OUTPUTS, "listen_original": ORIGINAL_STEPS,
-               "seconds": range(MIN_SECONDS, MAX_SECONDS + 1)}
+               "seconds": range(MIN_SECONDS, MAX_SECONDS + 1),
+               "reward_seconds": range(MIN_SECONDS, MAX_SECONDS + 1)}
     for key, values in allowed.items():
         if cfg[key] not in values:
             cfg[key] = DEFAULTS[key]
@@ -73,14 +77,19 @@ def load_config():
         return normalize({})
 
 
-def save_config(cfg):
-    """Saves the config, only readable by the user because it holds the Gemini key.
-    Writes to a temporary file first, so a crash can't leave a half-written config.
+def write_private(path, text):
+    """Writes a file that only the user can read. It's complete before it replaces the old one,
+    so a crash can't leave half of it.
     """
     with _lock:
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = CONFIG_FILE.with_suffix(".tmp")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2, ensure_ascii=False)
-        tmp.replace(CONFIG_FILE)
+            f.write(text)
+        tmp.replace(path)
+
+
+def save_config(cfg):
+    """Saves the config, only readable by the user because it holds the Gemini key."""
+    write_private(CONFIG_FILE, json.dumps(cfg, indent=2, ensure_ascii=False))

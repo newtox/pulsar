@@ -12,3 +12,5 @@ RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
 RESOURCES = Path(__file__).resolve().parent / "resources"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 PORT = 8765
+# The Twitch app that streamers sign in to. This ID isn't secret, and there is no secret that belongs to it.
+TWITCH_CLIENT_ID = os.environ.get("PULSAR_TWITCH_CLIENT_ID") or ""

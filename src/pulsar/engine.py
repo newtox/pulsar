@@ -9,6 +9,7 @@ from .devices import SoundError
 from .i18n import tr
 from .languages import language_names
 from .listener import Listener
+from .reward import Reward
 from .server import Overlay, Server
 from .solo import SoloMixer
 from .translator import TranslationError, Translator
@@ -32,6 +33,7 @@ class Engine:
         self.server = Server(self)
         self.translator = None
         self.listener = Listener(cfg)
+        self.reward = Reward(self)
         self.mixer = None
         # The outputs of the microphone by key, with their names.
         self.outputs = {}
@@ -124,6 +126,8 @@ class Engine:
             "test_device": tr("your headphones") if test else None, "needs_key": not self.cfg["gemini_key"],
             "error": self._error(), "text": self._text(translator, running),
             "monitor": self.cfg["monitor"],
+            "can_reward": bool(self.reward.twitch.channel), "reward": self.reward.active,
+            "reward_text": self.reward.text(),
             # What to choose as the microphone in other programs. With Equinox, nothing changes there.
             "virtual_microphone": self.mixer.virtual_microphone if self.mixer else None,
             "listening": self.listener.is_running(), "listen_text": self._listen_text(),
@@ -169,6 +173,7 @@ class Engine:
         self.loop, self.main = asyncio.get_running_loop(), asyncio.current_task()
         self.changed = asyncio.Event()
         self.ready.set()
+        self.reward.start()
         subtitles = asyncio.create_task(self._send_subtitles())
         try:
             while True:
@@ -183,6 +188,7 @@ class Engine:
         finally:
             subtitles.cancel()
             await self._change_mixer(None)
+            await self.reward.close()
 
     async def _send_subtitles(self):
         """Keeps the browser source for listening up to date."""
