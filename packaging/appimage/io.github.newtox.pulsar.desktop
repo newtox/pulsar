@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Pulsar
+GenericName=Live Translator
+Comment=Speak another language live with an AI voice
+Comment[de]=Live eine andere Sprache sprechen, mit KI-Stimme
+Exec=pulsar-translator
+Icon=io.github.newtox.pulsar
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=translate;translator;voice;stream;
+StartupWMClass=io.github.newtox.pulsar
