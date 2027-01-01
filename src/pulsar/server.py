@@ -18,6 +18,7 @@ def page_texts():
             "all": tr("All outputs"), "only": tr("Only {output}"), "test": tr("Test"),
             "test_hint": tr("Only you hear the translation"), "start": tr("Start"), "stop": tr("Stop"),
             "nothing": tr("Nothing found. Your own language isn't listed."), "duration": tr("Duration"),
+            "listen": tr("Translate others"), "listen_stop": tr("Stop listening"),
             "offline": tr("{app} isn't running.", app="Pulsar")}
 
 
@@ -121,13 +122,20 @@ class Server:
                 self.engine.translate(language, int(seconds), test=name == "test")
             elif name == "stop":
                 self.engine.stop_translation()
+            elif name == "listen":
+                wanted = {"on": True, "off": False}.get(query.get("to"), not self.engine.listener.is_running())
+                if wanted:
+                    self.engine.listen(query.get("lang", cfg["listen_target"]))
+                else:
+                    self.engine.stop_listening()
             elif name == "speaks" and "lang" in query:
                 self.engine.set("spoken", language)
             elif name == "output" and query.get("only", "") in ("", *self.engine.outputs):
                 self.engine.set("output", query.get("only", ""))
             elif name != "status":
-                return 404, {"error": "Use start, test, stop, toggle, status, languages, speaks?lang= "
-                                      "or output?only=B2, without only= for all of them"}
+                return 404, {"error": "Use start, test, stop, toggle, status, languages, speaks?lang=, "
+                                      "output?only=B2, without only= for all of them, or listen, which switches "
+                                      "over without to=on or to=off"}
         except TranslationError as e:
             return 400, {"error": str(e)}
         return 200, self.engine.state()

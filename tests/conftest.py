@@ -13,12 +13,13 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pulsar import config, equinox, translator  # noqa: E402
+from pulsar import config, equinox, listener, translator  # noqa: E402
 from pulsar.engine import Engine  # noqa: E402
 
 CHANNELS = [
     {"key": "HW1", "name": "Rode", "mute": False, "routes": ["B1", "B2"]},
     {"key": "V1", "name": "System Audio", "mute": False, "routes": ["A1"]},
+    {"key": "V2", "name": "Discord", "mute": False, "gain": -3.0, "routes": ["A1", "B2"]},
     {"key": "B1", "name": "Main Mic", "mute": False},
     {"key": "B2", "name": "B2", "mute": False},
 ]
@@ -76,13 +77,19 @@ class FakeEquinox:
                         routes.append(request["bus"])
                     elif not request["on"] and request["bus"] in routes:
                         routes.remove(request["bus"])
+                elif request["command"] == "gain":
+                    self.channel(request["channel"])["gain"] = request["db"]
                 conn.sendall(json.dumps({"ok": True, "channels": self.channels}).encode() + b"\n")
 
 
 class FakeRecorder:
-    """A microphone that hears a voice all the time."""
+    """A microphone that hears a voice all the time, unless it's quiet."""
+
+    level = 0.2
+    sources = []
 
     def __init__(self, source, callback):
+        self.sources.append(source)
         self.callback = callback
         self.stopped = threading.Event()
 
@@ -94,7 +101,7 @@ class FakeRecorder:
 
     def _run(self):
         while not self.stopped.wait(0.01):
-            self.callback(np.full(480, 0.2, dtype=np.float32))
+            self.callback(np.full(480, self.level, dtype=np.float32))
 
 
 class FakePlayer:
@@ -119,6 +126,8 @@ class FakePlayer:
 class FakeSession:
     """Answers every chunk it hears with a transcript and some speech."""
 
+    go_away = None
+
     def __init__(self):
         self.heard = asyncio.Queue()
 
@@ -128,9 +137,10 @@ class FakeSession:
     async def receive(self):
         await self.heard.get()
         speech = (np.ones(2400) * 3000).astype("<i2").tobytes()
+        words = types.SimpleNamespace(text="Hello ")
         part = types.SimpleNamespace(inline_data=types.SimpleNamespace(data=speech))
-        yield types.SimpleNamespace(server_content=types.SimpleNamespace(
-            input_transcription=types.SimpleNamespace(text="Hallo "), output_transcription=None,
+        yield types.SimpleNamespace(go_away=self.go_away, server_content=types.SimpleNamespace(
+            input_transcription=types.SimpleNamespace(text="Hallo "), output_transcription=words,
             model_turn=types.SimpleNamespace(parts=[part])))
 
 
@@ -138,7 +148,8 @@ class FakeSession:
 def mixer(tmp_path, monkeypatch):
     fake = FakeEquinox(tmp_path / "equinox")
     monkeypatch.setattr(equinox, "socket_path", lambda: fake.path)
-    (tmp_path / "equinox.json").write_text(json.dumps({"inputs": {"HW1": {"device": "rode"}}}))
+    devices = {"inputs": {"HW1": {"device": "rode"}}, "buses": {"A1": {"device": "headset"}}}
+    (tmp_path / "equinox.json").write_text(json.dumps(devices))
     monkeypatch.setattr(equinox, "CONFIG_FILE", tmp_path / "equinox.json")
     fake.start()
     yield fake
@@ -157,6 +168,7 @@ def cfg(tmp_path, monkeypatch):
 def engine(cfg, mixer, monkeypatch):
     """The engine with a fake Equinox, sound and Gemini, on a free port."""
     monkeypatch.setattr(equinox, "Recorder", FakeRecorder)
+    monkeypatch.setattr(listener, "Recorder", FakeRecorder)
     monkeypatch.setattr(equinox, "Player", FakePlayer)
     monkeypatch.setattr(FakePlayer, "played", [])
 
@@ -165,6 +177,7 @@ def engine(cfg, mixer, monkeypatch):
         yield FakeSession()
 
     monkeypatch.setattr(translator, "connect", connect)
+    monkeypatch.setattr(listener, "connect", connect)
     monkeypatch.setattr("pulsar.engine.RETRY_SECONDS", 0.1)
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))

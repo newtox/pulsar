@@ -14,9 +14,17 @@ DEFAULTS = {
     "spoken": "de", "target": "en", "seconds": 60, "microphone": "HW1", "voice_input": "V1",
     # The only output of the microphone that gets the translation, or empty for all of them.
     "output": "",
+    # Listening to others. An empty source means the first virtual input that isn't used for the AI voice.
+    "listen_source": "", "listen_target": "de", "listen_output": "both",
+    # How many dB the original gets quieter while the translation is spoken.
+    "listen_original": 12, "subtitle_position": None,
+    # The channel and its fader from before it was turned down, so it can be put back after a crash.
+    "fader": None,
     # The routes in Equinox from before a translation, so they can be put back after a crash.
     "routes": None,
 }
+LISTEN_OUTPUTS = ("both", "voice", "subtitles")
+ORIGINAL_STEPS = (0, 12, 60)
 # The window and the translator save from different threads.
 _lock = threading.Lock()
 
@@ -34,6 +42,7 @@ def normalize(data):
         cfg.update({key: value for key, value in data.items()
                     if key in DEFAULTS and (DEFAULTS[key] is None or type(value) is type(DEFAULTS[key]))})
     allowed = {"theme": THEMES, "accent": ACCENTS, "spoken": LANGUAGES, "target": LANGUAGES,
+               "listen_target": LANGUAGES, "listen_output": LISTEN_OUTPUTS, "listen_original": ORIGINAL_STEPS,
                "seconds": range(MIN_SECONDS, MAX_SECONDS + 1)}
     for key, values in allowed.items():
         if cfg[key] not in values:

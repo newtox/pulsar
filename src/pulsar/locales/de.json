@@ -187,5 +187,11 @@
   "All outputs": "Alle Ausgänge",
   "Only {output}": "Nur {output}",
   "Programs that use {others} as a microphone keep hearing your own voice.": "Programme mit {others} als Mikrofon hören weiter deine eigene Stimme.",
-  "Everybody hears the translation: {others}": "Alle hören die Übersetzung: {others}"
+  "Everybody hears the translation: {others}": "Alle hören die Übersetzung: {others}",
+  "Equinox needs a second virtual input to listen to.": "Equinox braucht einen zweiten virtuellen Eingang zum Zuhören.",
+  "Listening to {channel}": "Hört zu: {channel}",
+  "Translating {channel}": "Übersetzt: {channel}",
+  "The channel may still be quiet in Equinox: {error}": "Der Kanal ist in Equinox vielleicht noch leise: {error}",
+  "Stop listening": "Zuhören beenden",
+  "Translate others": "Andere übersetzen"
 }

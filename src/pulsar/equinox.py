@@ -14,6 +14,10 @@ from .i18n import tr
 CONFIG_FILE = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "equinox" / "config.json"
 # The devices still carry the name that Equinox had before.
 NODE_PREFIX = "tuxmeeter_"
+GAIN_MIN = -60.0
+# The original stays quiet in the short pauses between two sentences.
+DUCK_SECONDS = 0.7
+DUCK_INTERVAL = 0.1
 # The mixer plays the voice a moment later than it was recorded.
 SPEECH_PAUSE = 0.3
 
@@ -62,6 +66,100 @@ def device_name(channels, bus):
 def output_buses(channel):
     """The virtual outputs the channel is routed to, which other programs use as a microphone."""
     return [bus for bus in channel["routes"] if bus.startswith("B")]
+
+
+def listen_sources(channels, voice_input):
+    """The virtual inputs that Pulsar can listen to, with their names. The one that plays the own AI voice
+    isn't among them, because it would be translated back.
+    """
+    return {key: channel["key"] if channel["name"] == key else f"{key} · {channel['name']}"
+            for key, channel in channels.items() if key.startswith("V") and key != voice_input}
+
+
+def read_config():
+    try:
+        return json.loads(CONFIG_FILE.read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def headphones(channel):
+    """The device on which the user hears the channel, or None for the default one. Playing there directly
+    keeps the translation out of everything that others hear.
+    """
+    buses = [bus for bus in channel["routes"] if bus.startswith("A")] or ["A1"]
+    outputs = read_config().get("buses", {})
+    return next((outputs[bus]["device"] for bus in buses if outputs.get(bus, {}).get("device")), None)
+
+
+async def restore_fader(cfg):
+    """Puts the fader of the original back. Also works after a crash, because it's saved."""
+    old = cfg["fader"]
+    if not old:
+        return
+    channel = (await request("state")).get(old["channel"])
+    # If the user moved it in the meantime, it stays there.
+    if channel and abs(channel["gain"] - old["lowered"]) < 0.1:
+        await request("gain", channel=old["channel"], db=old["gain"])
+    cfg["fader"] = None
+    save_config(cfg)
+
+
+class ListenOutput:
+    """Plays what others say in the user's language, and turns the original down meanwhile."""
+
+    def __init__(self, cfg, channels, source):
+        self.cfg, self.source = cfg, source
+        self.player = Player(headphones(channels[source]))
+        self.matcher = LoudnessMatcher()
+        # The channel is recorded in front of its fader.
+        self.fader = 10 ** (channels[source]["gain"] / 20)
+        self.ducking = None
+
+    def begin(self):
+        self.player.start()
+        if self.cfg["listen_original"]:
+            self.ducking = asyncio.create_task(self._duck())
+
+    async def end(self):
+        self.player.stop()
+        if self.ducking:
+            self.ducking.cancel()
+            await asyncio.wait([self.ducking])
+            await restore_fader(self.cfg)
+
+    def on_original(self, samples):
+        self.matcher.voice.update(samples * self.fader)
+
+    def add_translation(self, samples):
+        self.player.play(self.matcher.match(samples))
+
+    def is_finished(self):
+        return self.player.is_finished()
+
+    async def _duck(self):
+        spoken_at = -DUCK_SECONDS
+        while True:
+            if not self.player.is_finished():
+                spoken_at = time.monotonic()
+            speaks = time.monotonic() - spoken_at < DUCK_SECONDS
+            try:
+                if speaks and not self.cfg["fader"]:
+                    await self._lower()
+                elif not speaks:
+                    await restore_fader(self.cfg)
+            except EquinoxError:
+                # Equinox may be restarting. The translation goes on without it.
+                pass
+            await asyncio.sleep(DUCK_INTERVAL)
+
+    async def _lower(self):
+        gain = (await request("state"))[self.source]["gain"]
+        lowered = max(GAIN_MIN, gain - self.cfg["listen_original"])
+        # Saved first, so a crash in between can't leave the channel quiet.
+        self.cfg["fader"] = {"channel": self.source, "gain": gain, "lowered": lowered}
+        save_config(self.cfg)
+        await request("gain", channel=self.source, db=lowered)
 
 
 class HeadphoneOutput:
@@ -194,10 +292,7 @@ class EquinoxOutput:
         self._remember(None)
 
     def _find_source(self):
-        try:
-            source = json.loads(CONFIG_FILE.read_text("utf-8"))["inputs"][self.microphone]["device"]
-        except (OSError, ValueError, KeyError):
-            source = ""
+        source = read_config().get("inputs", {}).get(self.microphone, {}).get("device")
         if not source:
             raise EquinoxError(tr("No microphone is chosen for {key} in Equinox.", key=self.microphone))
         return source

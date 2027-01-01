@@ -4,9 +4,10 @@ import threading
 
 from .config import save_config
 from .constants import PORT
-from .equinox import EquinoxError, EquinoxOutput, device_name, output_buses, request
+from .equinox import EquinoxError, EquinoxOutput, device_name, listen_sources, output_buses, request, restore_fader
 from .i18n import tr
 from .languages import language_names
+from .listener import Listener
 from .server import Overlay, Server
 from .translator import TranslationError, Translator
 
@@ -26,6 +27,7 @@ class Engine:
         self.overlay = Overlay()
         self.server = Server(self)
         self.translator = None
+        self.listener = Listener(cfg)
         self.channels = {}
         # The outputs of the microphone by key, with their names.
         self.outputs = {}
@@ -80,6 +82,17 @@ class Engine:
         if self.translator:
             self.translator.stop()
 
+    def listen(self, language):
+        """Starts to translate what others say.
+
+        Raises:
+            TranslationError: If that isn't possible right now.
+        """
+        self.listener.start(language)
+
+    def stop_listening(self):
+        self.listener.stop()
+
     def set(self, key, value):
         self.cfg[key] = value
         self.message = ""
@@ -100,7 +113,23 @@ class Engine:
             "output": self.cfg["output"] if self.cfg["output"] in self.outputs else "",
             "test_device": tr("your headphones") if test else None, "needs_key": not self.cfg["gemini_key"],
             "error": self._error(), "text": self._text(translator, running),
+            "listening": self.listener.is_running(), "listen_text": self._listen_text(),
+            "listen_error": None if self.listener.is_running() else self.listener.error or None,
         }
+
+    def subtitles(self):
+        """What others just said, translated. Empty if the user only wants to hear it."""
+        return "" if self.cfg["listen_output"] == "voice" else self.listener.subtitles.current()
+
+    def _listen_text(self):
+        listener = self.listener
+        if not self.cfg["gemini_key"]:
+            return tr("The Gemini key is missing.")
+        if not listener.is_running():
+            return listener.error or tr("Ready")
+        if listener.is_connected:
+            return tr("Translating {channel}", channel=listener.source_name)
+        return tr("Listening to {channel}", channel=listener.source_name)
 
     def _error(self):
         if self.translator is None:
@@ -134,6 +163,8 @@ class Engine:
                 await asyncio.sleep(RETRY_SECONDS)
         except asyncio.CancelledError:
             pass
+        finally:
+            await self.listener.close()
 
     async def _keep_connected(self):
         """Waits for Equinox, and connects again when it was restarted or other channels were chosen."""
@@ -145,6 +176,8 @@ class Engine:
                 await output.open(translator.on_voice)
                 self.translator = translator
                 self._show_channels(await request("state"))
+                if not self.listener.is_running():
+                    await restore_fader(self.cfg)
                 await self._watch()
             except EquinoxError as e:
                 self.problem = str(e)
@@ -168,6 +201,10 @@ class Engine:
                 await asyncio.wait_for(self.changed.wait(), RETRY_SECONDS)
             except TimeoutError:
                 self._show_channels(await request("state"))
+
+    def sources(self):
+        """The channels that can be listened to, with their names."""
+        return listen_sources(self.channels, self.cfg["voice_input"])
 
     def _show_channels(self, channels):
         self.channels = channels
