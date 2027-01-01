@@ -1,12 +1,12 @@
 # Pulsar
 
-Speak another language live with an AI voice. Pulsar listens to your microphone, translates what you say with Google's Gemini and plays the translation instead of your voice, in every program that uses [Equinox](https://github.com/newtox/equinox) as a microphone: Discord, TeamSpeak, games and your stream.
+Speak another language live with an AI voice. Pulsar listens to your microphone, translates what you say with Google's Gemini and plays the translation instead of your voice, in every program that uses [Equinox](https://github.com/newtox/equinox) as a microphone: Discord, TeamSpeak, games and your stream. The other way round, it translates what others say for you.
 
 > **Linux only.** Needs Equinox and a free Gemini key.
 >
 > Unofficial project, not affiliated with Google.
 
-![The window](docs/window.png)
+![The window](docs/window.png) ![Listening to others](docs/listen.png)
 
 ## Features
 
@@ -16,6 +16,7 @@ Speak another language live with an AI voice. Pulsar listens to your microphone,
 - **Stop works at once**, even in the middle of a sentence. When the time runs out, the last sentence is finished first
 - **On all outputs or only one**: if your microphone goes to several outputs in Equinox, e.g. B1 for Discord and B2 for the stream, you can translate on just one of them and keep your own voice on the others
 - **Test**: only you hear the translation, on your headphones
+- **Listen**: others speak their language, you hear yours on your headphones and read it in subtitles that stay above every window, even above a game in fullscreen. Both directions work at the same time
 - **Subtitles** of what you really say, as a browser source for Orbit or OBS
 - **Buttons for stream decks** in [Rover](https://github.com/newtox/rover), and simple web addresses for any other one
 - Start at login, tray icon that shows a running translation, dark, light and system theme with five accent colors
@@ -78,11 +79,23 @@ python3 -m venv .venv
 4. If your microphone goes to more than one output, choose under **AI voice on** which of them get the translation. The window says who keeps hearing your own voice. With a single output, there is nothing to choose
 5. For subtitles, use *Setup → Copy address of the subtitles* and add a browser source with it, e.g. 1920 × 300
 
+### Listening to others
+
+1. In Equinox, put the app you want to understand on a virtual input of its own, e.g. Discord on V2. It can't be the one Pulsar uses for your AI voice
+2. Choose this channel in the *Listen* tab, and whether you want a voice, subtitles or both
+3. Press **Listen**. It runs until you stop it. Drag the subtitles wherever you like
+
+- Pulsar recognizes the language by itself and stays silent when somebody already speaks yours
+- The voice is played directly on the headphones of that channel, so neither your stream nor your friends hear it
+- While it speaks, Pulsar turns the channel down in Equinox and back up afterwards. This is the channel's fader, so the original also gets quieter in your stream if it's routed there. *Original meanwhile → As loud as before* leaves it alone
+- It works best with a channel that only carries voices. Music and game sounds count as something to translate
+- The subtitles over other windows need X11, or XWayland under Wayland, which KDE and GNOME bring along
+
 The fader of the virtual input in Equinox changes how loud the AI voice is.
 
 ### What it costs
 
-Without a payment method at Google, nothing. There is a daily limit then, and Google may use what you say to improve its products. Pulsar only connects to Gemini while a translation runs.
+Without a payment method at Google, nothing. There is a daily limit then, and Google may use what you say to improve its products. Pulsar only connects to Gemini while a translation runs, and when listening only while somebody speaks. Listening sends the voices of others to Google too, so tell them before.
 
 ## Stream decks and scripts
 
@@ -95,6 +108,7 @@ Pulsar answers web addresses on this computer, so any button that can open one w
 | `…/api/stop` | Stops at once |
 | `…/api/test?lang=ja` | Only you hear it |
 | `…/api/output?only=B2` | Translates only on B2, or on all outputs without `only=` |
+| `…/api/listen` | Starts or stops listening to others. `?to=on` and `?to=off` don't switch it over |
 | `…/api/speaks?lang=de` | The language you speak. It can't be translated into |
 | `…/api/status` | What is going on, as JSON |
 | `…/api/languages` | All languages with their codes |
@@ -152,7 +166,8 @@ src/pulsar/
 ├── config.py       loading and saving the settings
 ├── engine.py       connects everything below in its own thread
 ├── translator.py   one translation with Gemini
-├── equinox.py      switching the routes in Equinox
+├── listener.py     translating what others say
+├── equinox.py      switching the routes and faders in Equinox
 ├── devices.py      recording and playing sound
 ├── audio.py        sample rates and loudness
 ├── server.py       subtitles, control page and commands
@@ -165,6 +180,9 @@ src/pulsar/
 ├── resources/      app icon
 └── ui/
     ├── window.py     main window
+    ├── listen.py     the tab for listening
+    ├── overlay.py    starting the subtitles over other windows
+    ├── subtitles.py  the subtitles, a program of their own
     ├── key_dialog.py entering the Gemini key
     ├── channels.py   choosing the Equinox channels
     ├── dialogs.py    what the dialogs share
