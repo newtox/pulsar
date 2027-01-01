@@ -7,8 +7,9 @@
   <project_license>CC-BY-NC-SA-4.0</project_license>
   <description>
     <p>
-      Translates your microphone live and speaks with an AI voice, in every program that listens to
-      Equinox. Shows subtitles in the stream and can be started from a stream deck.
+      Translates your microphone live and speaks with an AI voice, through a microphone that every
+      program can use. Also translates what others say, shows subtitles in the stream and can be
+      started from a stream deck.
     </p>
   </description>
   <launchable type="desktop-id">io.github.newtox.pulsar.desktop</launchable>
