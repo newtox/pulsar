@@ -191,7 +191,6 @@
   "Listening to {channel}": "Hört zu: {channel}",
   "Translating {channel}": "Übersetzt: {channel}",
   "The channel may still be quiet in Equinox: {error}": "Der Kanal ist in Equinox vielleicht noch leise: {error}",
-  "The subtitles appear here. Drag them wherever you like.": "Hier erscheinen die Untertitel. Zieh sie einfach dorthin, wo du sie haben willst.",
   "Voice and subtitles": "Stimme und Untertitel",
   "Only voice": "Nur Stimme",
   "Only subtitles": "Nur Untertitel",
@@ -208,6 +207,5 @@
   "Stop listening": "Zuhören beenden",
   "Translate others": "Andere übersetzen",
   "Copy address of the subtitles for speaking": "Adresse der Untertitel beim Sprechen kopieren",
-  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren",
-  "The subtitles can only be shown here. Over other windows, they need XWayland and the package xcb-util-cursor.": "Die Untertitel gibt es nur hier. Für andere Fenster brauchen sie XWayland und das Paket xcb-util-cursor."
+  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren"
 }

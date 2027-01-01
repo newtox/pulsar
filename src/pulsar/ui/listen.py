@@ -1,7 +1,6 @@
 from PySide6 import QtCore, QtWidgets
 
 from ..i18n import tr
-from .overlay import SubtitleOverlay
 
 
 class ListenPage(QtWidgets.QWidget):
@@ -10,9 +9,6 @@ class ListenPage(QtWidgets.QWidget):
     def __init__(self, win):
         super().__init__()
         self.win, self.cfg, self.engine = win, win.cfg, win.engine
-        self.overlay = SubtitleOverlay(self)
-        self.overlay.moved.connect(lambda position: win.change("subtitle_position", position))
-        self.overlay.failed.connect(self._on_no_overlay)
         box = QtWidgets.QVBoxLayout(self)
         box.setContentsMargins(14, 8, 14, 6)
         box.setSpacing(10)
@@ -51,10 +47,6 @@ class ListenPage(QtWidgets.QWidget):
         chooser.activated.connect(lambda: self.win.change(key, chooser.currentData()))
         return chooser
 
-    def _on_no_overlay(self):
-        self.win.status_note = tr("The subtitles can only be shown here. Over other windows, they need XWayland "
-                                  "and the package xcb-util-cursor.")
-
     def toggle(self):
         if not self.cfg["gemini_key"]:
             self.win.enter_key()
@@ -64,7 +56,7 @@ class ListenPage(QtWidgets.QWidget):
             self.engine.call(self.engine.listen, self.cfg["listen_target"])
 
     def refresh(self, state):
-        """Shows what is going on, and the subtitles over other windows."""
+        """Shows what is going on and what was said last."""
         running = state["listening"]
         self.win.show_status(self.status, state["listen_text"], running, state["listen_error"])
         sources = self.engine.sources()
@@ -80,10 +72,6 @@ class ListenPage(QtWidgets.QWidget):
         self.button.setText(tr("Enter the Gemini key …") if missing else tr("Stop") if running else tr("Listen"))
         self.button.setEnabled(running or missing or bool(sources))
         self.text.setText(self.engine.listener.subtitles.current())
-        if running and self.cfg["listen_output"] != "voice":
-            self.overlay.show(self.engine.subtitles(), self.cfg["subtitle_position"])
-        else:
-            self.overlay.close()
 
     def _fill_sources(self, sources):
         if [*sources] != [self.source.itemData(i) for i in range(self.source.count())] or \

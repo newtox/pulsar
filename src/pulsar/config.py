@@ -17,7 +17,7 @@ DEFAULTS = {
     # Listening to others. An empty source means the first virtual input that isn't used for the AI voice.
     "listen_source": "", "listen_target": "de", "listen_output": "both",
     # How many dB the original gets quieter while the translation is spoken.
-    "listen_original": 12, "subtitle_position": None,
+    "listen_original": 12,
     # The channel and its fader from before it was turned down, so it can be put back after a crash.
     "fader": None,
     # The routes in Equinox from before a translation, so they can be put back after a crash.

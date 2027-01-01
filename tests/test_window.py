@@ -98,14 +98,12 @@ def test_windows_cant_fill_the_screen(window, cfg):
     assert window.maximumHeight() <= 900
 
 
-def test_listening_tab(window, cfg, mixer, monkeypatch):
-    shown = []
+def test_listening_tab(window, cfg, mixer):
     page = window.listen_page
-    monkeypatch.setattr(page.overlay, "show", lambda text, position: shown.append(text))
     settle(lambda: page.source.count() == 1)
     assert page.source.itemText(0) == "V2 · Discord" and page.button.text() == "Listen"
     page.button.click()
-    settle(lambda: any(text.startswith("Hello") for text in shown) and page.text.text().startswith("Hello"))
+    settle(lambda: page.text.text().startswith("Hello"))
     assert page.status.property("kind") == "live" and not page.source.isEnabled()
     page.button.click()
     settle(lambda: page.button.text() == "Listen" and page.target.isEnabled())
