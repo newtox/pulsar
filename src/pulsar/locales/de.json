@@ -193,5 +193,6 @@
   "Translating {channel}": "Übersetzt: {channel}",
   "The channel may still be quiet in Equinox: {error}": "Der Kanal ist in Equinox vielleicht noch leise: {error}",
   "Stop listening": "Zuhören beenden",
-  "Translate others": "Andere übersetzen"
+  "Translate others": "Andere übersetzen",
+  "The subtitles appear here. Drag them wherever you like.": "Hier erscheinen die Untertitel. Zieh sie einfach dorthin, wo du sie haben willst."
 }
