@@ -147,6 +147,7 @@ def run(argv):
     try:
         return app.exec()
     finally:
+        win.listen_page.overlay.close()
         engine.shut_down()
         save_config(cfg)
         if win.restart_requested:

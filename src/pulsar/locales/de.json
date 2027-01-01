@@ -192,7 +192,21 @@
   "Listening to {channel}": "Hört zu: {channel}",
   "Translating {channel}": "Übersetzt: {channel}",
   "The channel may still be quiet in Equinox: {error}": "Der Kanal ist in Equinox vielleicht noch leise: {error}",
+  "The subtitles appear here. Drag them wherever you like.": "Hier erscheinen die Untertitel. Zieh sie einfach dorthin, wo du sie haben willst.",
+  "Voice and subtitles": "Stimme und Untertitel",
+  "Only voice": "Nur Stimme",
+  "Only subtitles": "Nur Untertitel",
+  "As loud as before": "So laut wie vorher",
+  "Quieter": "Leiser",
+  "Silent": "Stumm",
+  "Listen to": "Zuhören bei",
+  "Translate into": "Übersetzen in",
+  "Show as": "Ausgabe",
+  "Original meanwhile": "Original dabei",
+  "Put Discord, the game or the browser on this channel in Equinox. Everything on it is sent to Google, also what others say. Tell them before.": "Leg Discord, das Spiel oder den Browser in Equinox auf diesen Kanal. Alles, was dort läuft, geht an Google, auch die Stimmen der anderen. Sag ihnen vorher Bescheid.",
+  "Listen": "Zuhören",
+  "Speak": "Sprechen",
   "Stop listening": "Zuhören beenden",
   "Translate others": "Andere übersetzen",
-  "The subtitles appear here. Drag them wherever you like.": "Hier erscheinen die Untertitel. Zieh sie einfach dorthin, wo du sie haben willst."
+  "The subtitles can only be shown here. Over other windows, they need XWayland.": "Die Untertitel gibt es nur hier. Für andere Fenster brauchen sie XWayland."
 }

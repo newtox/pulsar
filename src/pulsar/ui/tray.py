@@ -29,6 +29,7 @@ class Tray(QtWidgets.QSystemTrayIcon):
         self.status_action = menu.addAction("")
         self.status_action.setEnabled(False)
         self.translate_action = menu.addAction("", win.toggle)
+        self.listen_action = menu.addAction("", win.listen_page.toggle)
         menu.addSeparator()
         self.toggle_action = menu.addAction(tr("Show Pulsar"), self.toggle_window)
         menu.addSeparator()
@@ -49,12 +50,16 @@ class Tray(QtWidgets.QSystemTrayIcon):
 
     def show_state(self, state):
         """Shows in the icon, the tooltip and the menu whether a translation runs."""
-        self.setToolTip(f"{APP_NAME}: {state['text']}")
-        self.status_action.setText(state["text"])
+        text = state["listen_text"] if state["listening"] and not state["running"] else state["text"]
+        self.setToolTip(f"{APP_NAME}: {text}")
+        self.status_action.setText(text)
         self.translate_action.setText(self.win.toggle_button.text())
         self.translate_action.setEnabled(self.win.toggle_button.isEnabled())
-        if state["running"] != self.live:
-            self.live = state["running"]
+        self.listen_action.setText(tr("Stop listening") if state["listening"] else tr("Translate others"))
+        self.listen_action.setEnabled(self.win.listen_page.button.isEnabled())
+        live = state["running"] or state["listening"]
+        if live != self.live:
+            self.live = live
             self.setIcon(live_icon(self.win.windowIcon()) if self.live else self.win.windowIcon())
 
     def sync(self):

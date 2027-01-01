@@ -110,6 +110,14 @@ QListWidget::item:selected { background: $selection; color: $selected; }
 QGroupBox { border: 1px solid $border; border-radius: 12px; margin-top: 16px; padding: 12px 8px 8px 8px; }
 QGroupBox::title { subcontrol-origin: margin; left: 14px; padding: 0 6px; color: $accent; font-weight: 700; }
 
+QTabWidget::pane { border: none; }
+QTabBar { background: $window; }
+QTabBar::tab { background: transparent; color: $muted; padding: 7px 16px; margin: 2px 2px 4px 2px; border-radius: 9px;
+    font-weight: 700; }
+QTabBar::tab:first { margin-left: 14px; }
+QTabBar::tab:hover { color: $text; background: $hover; }
+QTabBar::tab:selected { color: $selected; background: $selection; }
+
 QMenuBar { background: $window; color: $text; padding: 2px; }
 QMenuBar::item { padding: 5px 10px; border-radius: 6px; background: transparent; }
 QMenuBar::item:selected { background: $hover; }
@@ -132,6 +140,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QToolTip { background: $base; color: $text; border: 1px solid $accent; border-radius: 6px; padding: 4px; }
 QMessageBox QLabel { color: $text; }
 
+QLabel#heard { background: $base; border: 1px solid $border; border-radius: 12px; padding: 14px; font-size: 13pt; }
 QLabel#live { color: $muted; font-size: 12pt; font-weight: 700; padding: 2px; }
 QLabel#live[kind="live"] { color: $green; }
 QLabel#live[kind="error"] { color: $amber; }

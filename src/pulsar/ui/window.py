@@ -11,6 +11,7 @@ from ..languages import language_names, same_language, search
 from .channels import ChannelsDialog
 from .icons import icon
 from .key_dialog import KeyDialog
+from .listen import ListenPage
 from .locate import install_path, reveal, show_location_label
 from .style import COLORS, apply_theme
 from .update import Updater
@@ -65,9 +66,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.note.setText(text)
 
     def _build(self):
-        central = QtWidgets.QWidget()
-        self.setCentralWidget(central)
-        box = QtWidgets.QVBoxLayout(central)
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.setDocumentMode(True)
+        self.tabs.tabBar().setDrawBase(False)
+        self.setCentralWidget(self.tabs)
+        speak = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(speak)
         box.setContentsMargins(14, 8, 14, 6)
         box.setSpacing(10)
         self.status = QtWidgets.QLabel()
@@ -84,11 +88,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.spoken = QtWidgets.QComboBox()
         for code, name in self.names.items():
             self.spoken.addItem(name, code)
-        self.spoken.activated.connect(lambda: self._change("spoken", self.spoken.currentData()))
+        self.spoken.activated.connect(lambda: self.change("spoken", self.spoken.currentData()))
         form.addRow(tr("I speak"), self.spoken)
         self.output = QtWidgets.QComboBox()
         self.output.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.output.activated.connect(lambda: self._change("output", self.output.currentData()))
+        self.output.activated.connect(lambda: self.change("output", self.output.currentData()))
         form.addRow(tr("AI voice on"), self.output)
         self.form = form
         box.addLayout(form)
@@ -116,7 +120,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.duration.setAccessibleName(tr("Duration"))
         for seconds in sorted({*DURATIONS, self.cfg["seconds"]}):
             self.duration.addItem(duration_name(seconds), seconds)
-        self.duration.activated.connect(lambda: self._change("seconds", self.duration.currentData()))
+        self.duration.activated.connect(lambda: self.change("seconds", self.duration.currentData()))
         self.test_button = QtWidgets.QPushButton(tr("Test"))
         self.test_button.setToolTip(tr("Only you hear the translation"))
         self.test_button.clicked.connect(lambda: self.start(test=True))
@@ -127,6 +131,9 @@ class MainWindow(QtWidgets.QMainWindow):
         row.addWidget(self.test_button)
         row.addWidget(self.toggle_button, 1)
         box.addLayout(row)
+        self.tabs.addTab(speak, tr("Speak"))
+        self.listen_page = ListenPage(self)
+        self.tabs.addTab(self.listen_page, tr("Listen"))
         self.note = QtWidgets.QLabel()
         self.note.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Preferred)
         self.statusBar().addWidget(self.note, 1)
@@ -193,7 +200,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # Translation
 
-    def _change(self, key, value):
+    def change(self, key, value):
         self.engine.call(self.engine.set, key, value)
         if key == "spoken":
             # The list depends on it right away, not only after the engine's turn.
@@ -247,11 +254,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """Shows what is going on, also when a stream deck or the control page changed something."""
         self.state = state = self.engine.state()
         running = state["running"]
-        kind = "live" if running else "error" if state["error"] else ""
-        self.status.setText(state["text"])
-        if self.status.property("kind") != kind:
-            self.status.setProperty("kind", kind)
-            self.status.style().polish(self.status)
+        self.show_status(self.status, state["text"], running, state["error"])
         self.key_button.setVisible(state["needs_key"])
         if self.spoken.currentData() != state["speaks"]:
             self.spoken.setCurrentIndex(self.spoken.findData(state["speaks"]))
@@ -264,8 +267,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.toggle_button.setText(tr("Stop") if running else start)
         self.toggle_button.setEnabled(running or ready)
         self.test_button.setEnabled(ready and not running)
+        self.listen_page.refresh(state)
         if self.tray is not None:
             self.tray.show_state(state)
+
+    def show_status(self, label, text, running, error):
+        """Green while something runs, yellow after an error."""
+        kind = "live" if running else "error" if error else ""
+        label.setText(text)
+        if label.property("kind") != kind:
+            label.setProperty("kind", kind)
+            label.style().polish(label)
 
     def _show_outputs(self, outputs, chosen):
         """Offers the outputs of the microphone and says who hears what. Nothing to choose with a single one."""
@@ -287,7 +299,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def enter_key(self):
         dialog = KeyDialog(self, self.cfg["gemini_key"])
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
-            self._change("gemini_key", dialog.key())
+            self.change("gemini_key", dialog.key())
 
     def choose_channels(self):
         """Lets the user choose which Equinox channels are used."""
