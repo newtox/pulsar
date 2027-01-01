@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="__LANGUAGE__">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Pulsar</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto;
+    max-width: 480px;
+    height: 100vh;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: __window__;
+    color: __text__;
+    font: 15px/1.4 "Noto Sans", system-ui, sans-serif;
+  }
+  #status { min-height: 1.4em; color: __muted__; }
+  #status.live { color: __green__; font-weight: 700; }
+  #status.error { color: __amber__; }
+  label { display: flex; align-items: center; gap: 12px; color: __muted__; }
+  label[hidden] { display: none; }
+  label select { flex: 1; min-width: 0; }
+  input, select, button {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid __border__;
+    border-radius: 9px;
+    background: __base__;
+    color: __text__;
+    font: inherit;
+  }
+  button { background: __button__; cursor: pointer; }
+  :focus-visible { outline: 2px solid __accent2__; outline-offset: 1px; }
+  ul {
+    flex: 1;
+    min-height: 80px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+    background: __base__;
+    border: 1px solid __border__;
+    border-radius: 12px;
+  }
+  li { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+  li:hover { background: __hover__; }
+  li[aria-selected=true] { background: __selection__; }
+  li span:last-child, .empty { color: __muted__; }
+  .empty { cursor: default; }
+  form { display: contents; }
+  .row { display: flex; gap: 10px; }
+  #toggle {
+    flex: 1;
+    border: 0;
+    background: linear-gradient(90deg, __accent__, __accent2__);
+    color: white;
+    font-weight: 700;
+  }
+  #toggle.stop { background: __danger__; }
+  button:disabled { opacity: 0.5; cursor: default; }
+</style>
+<form>
+  <div id="status" role="status"></div>
+  <label><span data-text="spoken"></span><select id="spoken"></select></label>
+  <label id="output-row" hidden><span data-text="output"></span><select id="output"></select></label>
+  <input id="search" type="search" autocomplete="off" autofocus>
+  <ul id="list" role="listbox"></ul>
+  <div class="row">
+    <select id="seconds">
+      <option value="30">30 s</option>
+      <option value="60" selected>1 min</option>
+      <option value="120">2 min</option>
+      <option value="300">5 min</option>
+      <option value="600">10 min</option>
+    </select>
+    <button id="test" type="button" data-text="test"></button>
+    <button id="toggle"></button>
+  </div>
+</form>
+<script>
+  const { texts, languages: names } = __DATA__;
+  const languages = Object.entries(names);
+  const $ = (id) => document.getElementById(id);
+  const simplify = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // Variants like pt-BR and pt-PT count as the same language.
+  const base = (code) => code?.split("-")[0];
+  let matches = [];
+  let selected = null;
+  let spoken = null;
+  let state = {};
+  let shownOutputs = "";
+
+  // Names that start with the search come first, then the code, then the rest.
+  function rank([code, name], search) {
+    if (simplify(name).startsWith(search)) return 0;
+    if (code.toLowerCase() === search) return 1;
+    return simplify(name).includes(search) ? 2 : -1;
+  }
+
+  function filter() {
+    const search = simplify($("search").value.trim());
+    matches = languages
+      .filter(([code]) => base(code) !== base(spoken))
+      .map((language) => ({ language, rank: rank(language, search) }))
+      .filter((match) => match.rank >= 0)
+      .sort((a, b) => a.rank - b.rank)
+      .map((match) => match.language);
+    const isGone = !matches.some(([code]) => code === selected);
+    if (search || isGone) selected = matches[0]?.[0] ?? null;
+    draw();
+  }
+
+  function draw() {
+    $("list").replaceChildren(...matches.map(([code, name]) => {
+      const item = document.createElement("li");
+      item.role = "option";
+      item.ariaSelected = code === selected;
+      item.onclick = () => { selected = code; draw(); };
+      item.ondblclick = toggle;
+      for (const text of [name, code]) {
+        const part = document.createElement("span");
+        part.textContent = text;
+        item.append(part);
+      }
+      return item;
+    }));
+    if (!matches.length) {
+      const empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = texts.nothing;
+      $("list").append(empty);
+    }
+    $("list").querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
+    updateButtons();
+  }
+
+  function updateButtons() {
+    const blocked = state.needs_key || state.state === "waiting" || !selected;
+    $("toggle").textContent = state.running ? texts.stop : `${texts.start}: ${names[selected] ?? "–"}`;
+    $("toggle").classList.toggle("stop", Boolean(state.running));
+    $("toggle").disabled = !state.running && blocked;
+    $("test").disabled = state.running || blocked;
+  }
+
+  function show(next) {
+    state = next;
+    if (state.speaks !== spoken) {
+      if (spoken === null) selected = state.language;
+      spoken = $("spoken").value = state.speaks;
+      filter();
+    }
+    showOutputs();
+    setStatus(state.text, state.running ? "live" : state.error ? "error" : "");
+    updateButtons();
+  }
+
+  // There is nothing to choose with a single output.
+  function showOutputs() {
+    const outputs = Object.entries(state.outputs);
+    $("output-row").hidden = outputs.length < 2;
+    const options = [["", texts.all], ...outputs.map(([key, name]) => [key, texts.only.replace("{output}", name)])];
+    if (JSON.stringify(options) !== shownOutputs) {
+      shownOutputs = JSON.stringify(options);
+      $("output").replaceChildren(...options.map(([key, name]) => new Option(name, key)));
+    }
+    $("output").value = state.output;
+  }
+
+  function setStatus(text, kind) {
+    $("status").textContent = text;
+    $("status").className = kind;
+  }
+
+  async function call(path) {
+    try {
+      const answer = await (await fetch(path, { cache: "no-store" })).json();
+      if (answer.state) show(answer);
+      else setStatus(answer.error, "error");
+    } catch {
+      setStatus(texts.offline, "error");
+    }
+  }
+
+  function start(command) {
+    if (selected) call(`/api/${command}?lang=${selected}&seconds=${$("seconds").value}`);
+  }
+
+  function toggle() {
+    if (state.running) call("/api/stop");
+    else if (!$("toggle").disabled) start("start");
+  }
+
+  function move(step) {
+    const next = matches[matches.findIndex(([code]) => code === selected) + step];
+    if (next) { selected = next[0]; draw(); }
+  }
+
+  for (const part of document.querySelectorAll("[data-text]")) part.textContent = texts[part.dataset.text];
+  $("search").placeholder = $("search").ariaLabel = $("list").ariaLabel = texts.search;
+  $("seconds").ariaLabel = texts.duration;
+  $("test").title = texts.test_hint;
+  $("spoken").append(...languages.map(([code, name]) => new Option(name, code)));
+  $("spoken").onchange = () => call(`/api/speaks?lang=${$("spoken").value}`);
+  $("output").onchange = () => call(`/api/output?only=${$("output").value}`);
+  $("test").onclick = () => start("test");
+  $("search").oninput = filter;
+  $("search").onkeydown = (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) { event.preventDefault(); move(step); }
+  };
+  document.forms[0].onsubmit = (event) => { event.preventDefault(); toggle(); };
+
+  // The next request waits for the previous one, so they can't pile up.
+  async function refresh() {
+    await call("/api/status");
+    setTimeout(refresh, 500);
+  }
+
+  refresh();
+</script>
+</html>
