@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulsar"
+dynamic = ["version"]
+description = "Speak another language live with an AI voice"
+readme = "README.md"
+license = "CC-BY-NC-SA-4.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Justin", email = "justin.lys26@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = ["PySide6-Essentials", "numpy>=1.26", "websockets>=15", "google-genai>=3.12"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/newtox/pulsar"
+Issues = "https://github.com/newtox/pulsar/issues"
+
+[project.gui-scripts]
+pulsar-translator = "pulsar.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "pulsar.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pulsar = ["locales/*.json", "resources/*", "web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008"]
