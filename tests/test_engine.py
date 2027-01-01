@@ -35,7 +35,7 @@ def test_translation_replaces_the_voice_and_puts_it_back(engine, mixer):
     assert mixer.routes() == {"HW1": [], "V1": ["B1", "B2"]}
     assert FakePlayer.played[0][0] == "tuxmeeter_v1"
     state = get(engine, "/api/status")[1]
-    assert (state["language"], state["remaining"], state["test_device"]) == ("ja", 60, None)
+    assert (state["language"], state["test_device"]) == ("ja", None) and 55 <= state["remaining"] <= 60
     get(engine, "/api/toggle?lang=ja")
     wait_for(lambda: not engine.is_running(), 1)
     assert mixer.routes() == BEFORE

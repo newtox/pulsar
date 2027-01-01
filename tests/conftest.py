@@ -46,10 +46,13 @@ class FakeEquinox:
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.sock.bind(str(self.path))
         self.sock.listen(8)
-        threading.Thread(target=self._serve, args=(self.sock,), daemon=True).start()
+        self.thread = threading.Thread(target=self._serve, args=(self.sock,), daemon=True)
+        self.thread.start()
 
     def stop(self):
         self.sock.shutdown(socket.SHUT_RDWR)
+        # Otherwise the thread could take a connection from the next test.
+        self.thread.join()
         self.sock.close()
         self.path.unlink(missing_ok=True)
 
