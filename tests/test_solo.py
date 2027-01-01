@@ -131,6 +131,12 @@ def test_a_test_leaves_the_microphone_on(alone, pulse):
     assert not pulse.loop("rode")["mute"] and {sink for sink, _ in FakePlayer.played} == {None}
 
 
+def test_hearing_yourself(alone, pulse):
+    alone.call(alone.set_monitor, True)
+    alone.call(alone.translate, "ja", 60)
+    wait_for(lambda: {sink for sink, _ in list(FakePlayer.played)} == {"pulsar_mix", None})
+
+
 def test_muted_microphone(alone, pulse):
     pulse.muted_source = True
     get(alone, "/api/start")

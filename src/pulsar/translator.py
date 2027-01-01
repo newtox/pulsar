@@ -6,6 +6,7 @@ import numpy as np
 from .audio import DEVICE_RATE, Resampler
 from .i18n import tr
 from .languages import same_language
+from .outputs import MonitoredOutput
 
 MODEL = "gemini-3.5-live-translate-preview"
 # Both sample rates are dictated by the Gemini Live API.
@@ -74,6 +75,7 @@ class Translator:
 
     def __init__(self, cfg, output, overlay):
         self.cfg, self.output, self.overlay = cfg, output, overlay
+        self.monitored = MonitoredOutput(cfg, output)
         self.on_samples = None
         self.language = cfg["target"]
         self.seconds = cfg["seconds"]
@@ -131,7 +133,7 @@ class Translator:
         # The microphone is recorded in another thread.
         self.on_samples = lambda samples: loop.call_soon_threadsafe(queue, samples)
         done = self.done
-        player = self.output.headphones if self.is_test else self.output
+        player = self.output.headphones if self.is_test else self.monitored
         # The subtitles of a test must not show up in the stream.
         self.overlay.hidden = self.is_test
         work = None

@@ -132,6 +132,7 @@ class EquinoxOutput:
         self.matcher = LoudnessMatcher()
         self.headphones = HeadphoneOutput(self.matcher.voice)
         self.player = Player(NODE_PREFIX + self.voice_input.lower())
+        self.monitor_sink = None
         self.translating = False
         self.last_speech = 0.0
         self.recorders = []
@@ -185,6 +186,8 @@ class EquinoxOutput:
         if self.cfg["output"] in buses:
             buses = [self.cfg["output"]]
         before = channels[self.voice_input]["routes"]
+        # The default device may be the virtual input itself, and the others would hear everything twice.
+        self.monitor_sink = headphones(channels[self.voice_input])
         self._remember({"microphone": self.microphone, "buses": buses,
                         "voice_input": self.voice_input, "voice_routes": before})
         self.translating = True

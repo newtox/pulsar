@@ -71,6 +71,27 @@ def test_a_test_changes_nothing_for_others(engine, mixer):
     assert engine.overlay.text == ""
 
 
+def test_hearing_yourself_can_be_switched_meanwhile(engine, mixer, cfg):
+    def sinks():
+        FakePlayer.played.clear()
+        wait_for(lambda: len(FakePlayer.played) > 4)
+        return {sink for sink, _ in list(FakePlayer.played)}
+
+    get(engine, "/api/start")
+    wait_for(lambda: live(engine))
+    assert sinks() == {"tuxmeeter_v1"}
+    assert get(engine, "/api/monitor")[1]["monitor"] is True
+    # Not the default device, because that may be the virtual input that the others hear.
+    assert sinks() == {"tuxmeeter_v1", "headset"}
+    assert mixer.routes() == {"HW1": [], "V1": ["B1", "B2"]}
+    assert get(engine, "/api/monitor?to=off")[1]["monitor"] is False
+    assert sinks() == {"tuxmeeter_v1"}
+    get(engine, "/api/monitor?to=on")
+    get(engine, "/api/stop")
+    wait_for(lambda: not engine.is_running())
+    assert mixer.routes() == BEFORE and config.load_config()["monitor"] is True
+
+
 def test_time_runs_out(engine, mixer, monkeypatch):
     monkeypatch.setattr("pulsar.translator.MAX_DRAIN_SECONDS", 0.2)
     engine.call(engine.translate, "ja", 1)

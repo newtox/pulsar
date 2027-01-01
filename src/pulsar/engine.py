@@ -97,6 +97,12 @@ class Engine:
     def stop_listening(self):
         self.listener.stop()
 
+    def set_monitor(self, on):
+        """Lets the user hear the own translation, also while one is running."""
+        self.set("monitor", on)
+        if self.translator:
+            self.translator.monitored.update()
+
     def set(self, key, value):
         self.cfg[key] = value
         self.message = ""
@@ -117,6 +123,7 @@ class Engine:
             "output": self.cfg["output"] if self.cfg["output"] in self.outputs else "",
             "test_device": tr("your headphones") if test else None, "needs_key": not self.cfg["gemini_key"],
             "error": self._error(), "text": self._text(translator, running),
+            "monitor": self.cfg["monitor"],
             # What to choose as the microphone in other programs. With Equinox, nothing changes there.
             "virtual_microphone": self.mixer.virtual_microphone if self.mixer else None,
             "listening": self.listener.is_running(), "listen_text": self._listen_text(),

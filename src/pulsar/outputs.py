@@ -30,6 +30,44 @@ class HeadphoneOutput:
         return self.player.is_finished()
 
 
+class MonitoredOutput:
+    """Lets the user hear the translation that the others get. This can be switched at any time."""
+
+    def __init__(self, cfg, output):
+        self.cfg, self.output = cfg, output
+        self.matcher = LoudnessMatcher(output.matcher.voice)
+        self.player = None
+        self.active = False
+
+    def update(self):
+        """Applies the setting."""
+        wanted = self.active and self.cfg["monitor"]
+        if wanted and not self.player:
+            self.player = Player(self.output.monitor_sink)
+            self.player.start()
+        elif self.player and not wanted:
+            self.player.stop()
+            self.player = None
+
+    async def begin(self):
+        await self.output.begin()
+        self.active = True
+        self.update()
+
+    async def end(self):
+        self.active = False
+        self.update()
+        await self.output.end()
+
+    def add_translation(self, samples):
+        self.output.add_translation(samples)
+        if self.player:
+            self.player.play(self.matcher.match(samples))
+
+    def is_finished(self):
+        return self.output.is_finished() and (self.player is None or self.player.is_finished())
+
+
 class ListenOutput:
     """Plays what others say in the user's language, and turns the original down meanwhile."""
 

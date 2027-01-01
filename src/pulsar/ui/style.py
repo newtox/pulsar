@@ -58,6 +58,7 @@ QPushButton { background: $button; color: $text; border: 1px solid $border; bord
     padding: 5px 10px; min-height: 18px; }
 QPushButton:hover { border-color: $accent; background: $hover; }
 QPushButton:pressed { background: $accent; color: white; }
+QPushButton:checked { background: $selection; color: $selected; border-color: $accent; }
 QPushButton:disabled { color: $muted; }
 QPushButton#primary { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 $accent, stop:1 $accent2);
     color: white; border: none; font-weight: 700; padding: 7px 18px; }

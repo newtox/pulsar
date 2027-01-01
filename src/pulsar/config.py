@@ -26,6 +26,8 @@ DEFAULTS = {
     "fader": None,
     # The routes in Equinox from before a translation, so they can be put back after a crash.
     "routes": None,
+    # Whether the user hears the own translation too.
+    "monitor": False,
 }
 MIXERS = ("auto", "equinox", "solo")
 LISTEN_OUTPUTS = ("both", "voice", "subtitles")

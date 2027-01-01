@@ -59,6 +59,7 @@
     color: white;
     font-weight: 700;
   }
+  #monitor[aria-pressed=true] { background: __selection__; border-color: __accent2__; }
   #toggle.stop { background: __danger__; }
   button:disabled { opacity: 0.5; cursor: default; }
 </style>
@@ -77,6 +78,7 @@
       <option value="600">10 min</option>
     </select>
     <button id="test" type="button" data-text="test"></button>
+    <button id="monitor" type="button" data-text="monitor"></button>
     <button id="toggle"></button>
   </div>
   <button id="listen" type="button"></button>
@@ -144,6 +146,7 @@
     $("toggle").classList.toggle("stop", Boolean(state.running));
     $("toggle").disabled = !state.running && blocked;
     $("test").disabled = state.running || blocked;
+    $("monitor").ariaPressed = Boolean(state.monitor);
     $("listen").textContent = state.listening ? texts.listen_stop : texts.listen;
     $("listen").disabled = !state.listening && state.needs_key;
     $("listen").title = state.listen_text ?? "";
@@ -206,10 +209,12 @@
   $("search").placeholder = $("search").ariaLabel = $("list").ariaLabel = texts.search;
   $("seconds").ariaLabel = texts.duration;
   $("test").title = texts.test_hint;
+  $("monitor").title = texts.monitor_hint;
   $("spoken").append(...languages.map(([code, name]) => new Option(name, code)));
   $("spoken").onchange = () => call(`/api/speaks?lang=${$("spoken").value}`);
   $("output").onchange = () => call(`/api/output?only=${$("output").value}`);
   $("listen").onclick = () => call(`/api/listen?to=${state.listening ? "off" : "on"}`);
+  $("monitor").onclick = () => call(`/api/monitor?to=${state.monitor ? "off" : "on"}`);
   $("test").onclick = () => start("test");
   $("search").oninput = filter;
   $("search").onkeydown = (event) => {

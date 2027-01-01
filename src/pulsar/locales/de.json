@@ -129,6 +129,8 @@
   "Missing dependency: {error}\n\nSee the README for installation.": "Fehlende Abhängigkeit: {error}\n\nSiehe README für die Installation.",
   "No microphone is chosen for {key} in Equinox.": "In Equinox ist für {key} kein Mikrofon ausgewählt.",
   "Nothing found. Your own language isn't listed.": "Nichts gefunden. Deine eigene Sprache steht nicht in der Liste.",
+  "Hear yourself": "Mithören",
+  "You hear the translation that the others get": "Du hörst die Übersetzung, die die anderen bekommen",
   "Only you hear the translation": "Nur du hörst die Übersetzung",
   "Open control page in the browser": "Steuerseite im Browser öffnen",
   "Open download page": "Download-Seite öffnen",

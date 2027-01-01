@@ -118,6 +118,9 @@ def app_name(stream):
 class SoloOutput:
     """Passes the microphone on to Pulsar-Mic, and replaces it there with the translation."""
 
+    # The user hears the own translation on the default device.
+    monitor_sink = None
+
     def __init__(self, mixer):
         self.mixer = mixer
         self.matcher = LoudnessMatcher()

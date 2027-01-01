@@ -44,6 +44,13 @@ def test_search_and_start(window, cfg, mixer):
     assert mixer.routes()["HW1"] == ["B1", "B2"]
 
 
+def test_hear_yourself(window, cfg):
+    window.monitor_button.click()
+    settle(lambda: cfg["monitor"] and window.monitor_button.isChecked())
+    window.engine.call(window.engine.set_monitor, False)
+    settle(lambda: not window.monitor_button.isChecked())
+
+
 def test_own_language_disappears(window, cfg):
     window.spoken.setCurrentIndex(window.spoken.findData("en"))
     window.spoken.activated.emit(window.spoken.currentIndex())
