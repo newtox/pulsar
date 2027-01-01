@@ -1,8 +1,8 @@
 """Speaking and listening without Equinox, with devices that Pulsar creates itself."""
 import asyncio
 import contextlib
-import json
 import os
+import re
 
 from .audio import LoudnessMatcher
 from .devices import Player, Recorder, SoundError
@@ -19,6 +19,10 @@ LISTEN_LABEL = "Pulsar-Listen"
 FOLLOW_SECONDS = 1
 # The name of Pulsar's own playback, which must not be translated again.
 OWN_APP = "pacat"
+
+ENTRY = re.compile(r"\S.* #(\d+)")
+FIELD = re.compile(r"\t(Name|Description|Sink|Owner Module): (.*)")
+PROPERTY = re.compile(r'\t\t(\S+) = "(.*)"')
 
 
 async def pactl(*arguments):
@@ -39,9 +43,28 @@ async def pactl(*arguments):
     return out.decode(errors="replace").strip()
 
 
+def parse_listing(text):
+    """Reads what pactl prints about devices or streams. Its JSON would be easier,
+    but there every name with a letter like Ø or ü is only "(null)".
+    """
+    entries = []
+    for line in text.splitlines():
+        if match := ENTRY.fullmatch(line):
+            entries.append({"index": int(match[1]), "name": "", "description": "", "sink": None,
+                            "owner_module": None, "properties": {}})
+        elif not entries:
+            continue
+        elif match := FIELD.fullmatch(line):
+            key, value = match[1].lower().replace(" ", "_"), match[2]
+            entries[-1][key] = None if value == "n/a" else int(value) if key == "sink" else value
+        elif match := PROPERTY.fullmatch(line):
+            entries[-1]["properties"][match[1]] = re.sub(r"\\(.)", r"\1", match[2])
+    return entries
+
+
 async def listing(kind):
-    """Everything of one kind, e.g. sources, as pactl describes it."""
-    return json.loads(await pactl("-f", "json", "list", kind) or "[]")
+    """Everything of one kind, e.g. sources."""
+    return parse_listing(await pactl("list", kind))
 
 
 async def own_modules():
@@ -72,7 +95,7 @@ async def control_loop(module, command, value):
         SoundError: If the loop is gone.
     """
     for stream in await listing("sink-inputs"):
-        if str(stream.get("owner_module")) == module:
+        if stream["owner_module"] == module:
             await pactl(command, str(stream["index"]), value)
             return
     raise SoundError(tr("The connection to Pulsar's own device is gone."))
@@ -87,9 +110,9 @@ async def unload(modules):
 
 def app_name(stream):
     """The name of the program that plays a stream, or None for streams that no program plays."""
-    properties = stream.get("properties", {})
+    properties = stream["properties"]
     name = properties.get("application.name") or properties.get("application.process.binary")
-    return None if name == OWN_APP or stream.get("owner_module") is not None else name
+    return None if name == OWN_APP or stream["owner_module"] is not None else name
 
 
 class SoloOutput:

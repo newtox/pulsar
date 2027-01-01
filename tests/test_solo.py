@@ -1,5 +1,4 @@
 import asyncio
-import json
 
 import pytest
 from PySide6 import QtWidgets
@@ -46,12 +45,16 @@ class FakePulse:
         return [name for name in (*self.sinks.values(), *self.sources) if name.startswith("pulsar")]
 
     async def pactl(self, command, *args):
-        if command == "-f":
-            kind = args[2]
-            return json.dumps({
-                "sink-inputs": [*self.streams.values()],
-                "sinks": [{"index": index, "name": name} for index, name in self.sinks.items()],
-                "sources": [{"name": name, "description": name.title()} for name in self.sources]}[kind])
+        if command == "list" and args[0] != "modules":
+            return "\n\n".join({
+                "sink-inputs": [
+                    f"Sink Input #{index}\n\tDriver: PipeWire\n\tOwner Module: {s['owner_module'] or 'n/a'}\n"
+                    f"\tSink: {s['sink']}\n\tProperties:\n" + "\n".join(
+                        f'\t\t{key} = "{value}"' for key, value in s["properties"].items())
+                    for index, s in self.streams.items()],
+                "sinks": [f"Sink #{index}\n\tName: {name}" for index, name in self.sinks.items()],
+                "sources": [f"Source #{index}\n\tName: {name}\n\tDescription: {name.title()}"
+                            for index, name in enumerate(self.sources)]}[args[0]])
         if command == "list":
             return "\n".join(f"{index}\t{text.split()[0]}\t{text}" for index, text in self.modules.items())
         if command == "load-module":
@@ -222,3 +225,24 @@ def test_microphone_dialog(cfg):
     dialog = MicrophoneDialog(None, {"rode": "RØDE NT-USB+"}, cfg)
     assert [dialog.microphone.itemData(i) for i in range(3)] == ["", "rode", "gone"]
     assert dialog.microphone.currentData() == "gone"
+
+
+def test_names_with_special_letters():
+    text = """Source #58
+\tState: RUNNING
+\tName: alsa_input.usb-RODE
+\tDescription: RØDE NT-USB+ Mono
+\tOwner Module: 4294967295
+\tVolume: mono: 65536 / 100% / 0.00 dB
+\t        balance 0.00
+
+Sink Input #91
+\tOwner Module: n/a
+\tSink: 47
+\tProperties:
+\t\tapplication.name = "Müsik \\"Böx\\""
+\t\tmedia.name = "Sink #3"
+"""
+    source, stream = solo.parse_listing(text)
+    assert (source["index"], source["description"]) == (58, "RØDE NT-USB+ Mono")
+    assert (stream["sink"], stream["owner_module"], solo.app_name(stream)) == (47, None, 'Müsik "Böx"')
