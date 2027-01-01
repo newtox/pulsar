@@ -37,6 +37,38 @@ def connect(key, language):
     ))
 
 
+def encode(resampler, samples):
+    """A piece of speech the way Gemini wants it."""
+    from google.genai import types
+
+    pcm = (np.clip(resampler.down(samples), -1, 1) * 32767).astype("<i2").tobytes()
+    return types.Blob(data=pcm, mime_type=f"audio/pcm;rate={GEMINI_INPUT_RATE}")
+
+
+def decode(resampler, content):
+    """The pieces of translated speech in an answer from Gemini."""
+    for part in (content.model_turn and content.model_turn.parts) or []:
+        if part.inline_data and part.inline_data.data:
+            yield resampler.up(np.frombuffer(part.inline_data.data, dtype="<i2").astype(np.float32) / 32768)
+
+
+class BackgroundCloser:
+    """Ends connections without waiting for them, because that can take seconds."""
+
+    def __init__(self):
+        self.closing = set()
+
+    def close(self, work):
+        work.cancel()
+        self.closing.add(work)
+        work.add_done_callback(self._forget)
+
+    def _forget(self, task):
+        self.closing.discard(task)
+        if not task.cancelled():
+            task.exception()
+
+
 class Translator:
     """Runs one translation at a time. Every run opens its own Gemini session, so it only costs while it runs."""
 
@@ -52,7 +84,7 @@ class Translator:
         self.error = ""
         self.task = None
         self.time_up = self.done = None
-        self.closing = set()
+        self.closer = BackgroundCloser()
 
     def on_voice(self, samples):
         if self.on_samples:
@@ -125,19 +157,7 @@ class Translator:
                 self.error = tr("Your microphone may still be off in Equinox: {error}", error=e)
             self.state = "idle"
             if work:
-                self._close_in_background(work)
-
-    def _close_in_background(self, work):
-        """Closing the connection can take seconds, and nobody should wait for that."""
-        work.cancel()
-        self.closing.add(work)
-
-        def forget(task):
-            self.closing.discard(task)
-            if not task.cancelled():
-                task.exception()
-
-        work.add_done_callback(forget)
+                self.closer.close(work)
 
     async def _translate(self, microphone, player, done):
         async with connect(self.cfg["gemini_key"], self.language) as session:
@@ -157,8 +177,6 @@ class Translator:
         """Streams the microphone until the time is up, then silence. Without the silence,
         the model would never finish the last sentence.
         """
-        from google.genai import types
-
         resampler = Resampler(GEMINI_INPUT_RATE)
         pending = np.zeros(0, dtype=np.float32)
         while True:
@@ -168,9 +186,7 @@ class Translator:
             chunk, pending = pending[:GEMINI_CHUNK], pending[GEMINI_CHUNK:]
             if time_up.is_set():
                 chunk = np.zeros_like(chunk)
-            pcm = (np.clip(resampler.down(chunk), -1, 1) * 32767).astype("<i2").tobytes()
-            await session.send_realtime_input(
-                audio=types.Blob(data=pcm, mime_type=f"audio/pcm;rate={GEMINI_INPUT_RATE}"))
+            await session.send_realtime_input(audio=encode(resampler, chunk))
 
     async def _receive(self, session, player, done):
         resampler = Resampler(GEMINI_OUTPUT_RATE)
@@ -186,11 +202,9 @@ class Translator:
                 if content.input_transcription and content.input_transcription.text:
                     spoken += content.input_transcription.text
                     self.overlay.show(spoken)
-                for part in (content.model_turn and content.model_turn.parts) or []:
-                    if part.inline_data and part.inline_data.data:
-                        pcm = np.frombuffer(part.inline_data.data, dtype="<i2").astype(np.float32) / 32768
-                        player.add_translation(resampler.up(pcm))
-                        self.last_audio = time.monotonic()
+                for samples in decode(resampler, content):
+                    player.add_translation(samples)
+                    self.last_audio = time.monotonic()
 
     async def _wait_until_finished(self, player, time_up, done):
         """Waits for the time to run out and for the last sentence to be played."""
