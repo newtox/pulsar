@@ -27,11 +27,12 @@ class Overlay:
 
     def __init__(self):
         self.pages = set()
-        self.text = ""
+        self.source = self.text = ""
         self.hidden = False
 
     def show(self, text):
         """Shows the latest words that fit on the screen. An empty text hides the subtitles."""
+        self.source = text
         if len(text) > MAX_LENGTH:
             text = text[-MAX_LENGTH:].partition(" ")[2]
         self.text = "" if self.hidden else text.strip()
@@ -59,16 +60,20 @@ class Server:
     def listen(self, port):
         self.hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
         # Without the origins, any website in the browser could read the subtitles.
-        return serve(self.engine.overlay.on_page, "127.0.0.1", port, process_request=self._answer,
+        return serve(self._on_page, "127.0.0.1", port, process_request=self._answer,
                      origins=[f"http://{host}" for host in self.hosts])
+
+    async def _on_page(self, page):
+        others = urlsplit(page.request.path).path == "/live/others"
+        await (self.engine.others_overlay if others else self.engine.overlay).on_page(page)
 
     def _answer(self, page, request):
         url = urlsplit(request.path)
         if self._is_foreign(request.headers):
             return page.respond(403, "Only for this computer")
-        if url.path == "/live":
+        if url.path in ("/live", "/live/others"):
             return None
-        if url.path == "/":
+        if url.path in ("/", "/others"):
             return self._respond(page, 200, "text/html", (WEB_DIR / "subtitles.html").read_text("utf-8"))
         if url.path == "/control":
             return self._respond(page, 200, "text/html", self._control_page())

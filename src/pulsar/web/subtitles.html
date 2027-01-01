@@ -30,7 +30,7 @@
   const box = document.getElementById("text");
 
   function connect() {
-    const socket = new WebSocket(`ws://${location.host}/live`);
+    const socket = new WebSocket(`ws://${location.host}/live${location.pathname === "/" ? "" : location.pathname}`);
     socket.onmessage = ({ data }) => show(JSON.parse(data).text);
     socket.onclose = () => {
       show("");

@@ -87,6 +87,17 @@ def test_subtitles(engine):
     assert texts[0] == "Hallo" and max(map(len, texts)) <= 110
 
 
+def test_subtitles_of_others(engine):
+    origin = f"http://127.0.0.1:{engine.port}"
+    assert get(engine, "/others")[0] == 200
+    with connect(f"ws://127.0.0.1:{engine.port}/live/others", origin=origin, proxy=None) as page:
+        assert json.loads(page.recv()) == {"text": ""}
+        get(engine, "/api/listen?to=on")
+        assert json.loads(page.recv(5))["text"].startswith("Hello")
+        get(engine, "/api/listen?to=off")
+        wait_for(lambda: json.loads(page.recv(5))["text"] == "")
+
+
 def test_what_cant_be_translated(engine, mixer):
     assert get(engine, "/api/start?lang=de") == (400, {"error": "You speak this language yourself."})
     assert get(engine, "/api/start?lang=la")[0] == 400

@@ -158,7 +158,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._mark(setup.addAction(tr("Gemini key …"), self.enter_key), "key")
         self._mark(setup.addAction(tr("Equinox channels …"), self.choose_channels), "route")
         setup.addSeparator()
-        self._mark(setup.addAction(tr("Copy address of the subtitles"), lambda: self.copy_address("/")), "copy")
+        self._mark(setup.addAction(tr("Copy address of the subtitles for speaking"),
+                                   lambda: self.copy_address("/")), "copy")
+        self._mark(setup.addAction(tr("Copy address of the subtitles for listening"),
+                                   lambda: self.copy_address("/others")), "copy")
         self._mark(setup.addAction(tr("Open control page in the browser"), self.open_control_page), "link")
 
         view = bar.addMenu(tr("&View"))

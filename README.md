@@ -77,7 +77,7 @@ python3 -m venv .venv
 2. In Equinox, your microphone has to be routed to at least one of B1, B2 and B3, and one virtual input has to be free. Pulsar uses HW1 as the microphone and V1 for the AI voice. Choose others under *Setup → Equinox channels …*
 3. Pick a language and press **Test** to hear yourself
 4. If your microphone goes to more than one output, choose under **AI voice on** which of them get the translation. The window says who keeps hearing your own voice. With a single output, there is nothing to choose
-5. For subtitles, use *Setup → Copy address of the subtitles* and add a browser source with it, e.g. 1920 × 300
+5. For subtitles, use *Setup → Copy address of the subtitles for speaking* and add a browser source with it, e.g. 1920 × 300
 
 ### Listening to others
 
@@ -89,6 +89,7 @@ python3 -m venv .venv
 - The voice is played directly on the headphones of that channel, so neither your stream nor your friends hear it
 - While it speaks, Pulsar turns the channel down in Equinox and back up afterwards. This is the channel's fader, so the original also gets quieter in your stream if it's routed there. *Original meanwhile → As loud as before* leaves it alone
 - It works best with a channel that only carries voices. Music and game sounds count as something to translate
+- Your viewers can read the translation too: *Setup → Copy address of the subtitles for listening* gives you a browser source for it
 - The subtitles over other windows need X11, or XWayland under Wayland, which KDE and GNOME bring along
 
 The fader of the virtual input in Equinox changes how loud the AI voice is.
@@ -113,7 +114,8 @@ Pulsar answers web addresses on this computer, so any button that can open one w
 | `…/api/status` | What is going on, as JSON |
 | `…/api/languages` | All languages with their codes |
 | `http://127.0.0.1:8765/control` | A page to control Pulsar, e.g. as a browser dock |
-| `http://127.0.0.1:8765/` | The subtitles |
+| `http://127.0.0.1:8765/` | The subtitles of what you say |
+| `http://127.0.0.1:8765/others` | The translated subtitles of what others say |
 
 Only programs on this computer can use them. Websites are refused, so an open page can't start a translation.
 

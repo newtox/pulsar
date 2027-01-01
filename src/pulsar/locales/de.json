@@ -97,7 +97,6 @@
   "Checking for updates …": "Suche nach Updates …",
   "Connecting …": "Verbinde …",
   "Copied. Add it as a browser source, e.g. 1920 × 300.": "Kopiert. Füge sie als Browserquelle hinzu, z. B. 1920 × 300.",
-  "Copy address of the subtitles": "Adresse der Untertitel kopieren",
   "Could not change the autostart: {error}": "Autostart konnte nicht geändert werden: {error}",
   "Could not check for updates: {error}": "Konnte nicht nach Updates suchen: {error}",
   "Could not create the menu entry: {error}": "Menüeintrag konnte nicht erstellt werden: {error}",
@@ -208,5 +207,7 @@
   "Speak": "Sprechen",
   "Stop listening": "Zuhören beenden",
   "Translate others": "Andere übersetzen",
-  "The subtitles can only be shown here. Over other windows, they need XWayland.": "Die Untertitel gibt es nur hier. Für andere Fenster brauchen sie XWayland."
+  "The subtitles can only be shown here. Over other windows, they need XWayland.": "Die Untertitel gibt es nur hier. Für andere Fenster brauchen sie XWayland.",
+  "Copy address of the subtitles for speaking": "Adresse der Untertitel beim Sprechen kopieren",
+  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren"
 }

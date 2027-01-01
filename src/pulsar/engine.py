@@ -12,6 +12,7 @@ from .server import Overlay, Server
 from .translator import TranslationError, Translator
 
 RETRY_SECONDS = 3
+SUBTITLE_INTERVAL = 0.2
 
 
 class Engine:
@@ -25,6 +26,7 @@ class Engine:
         # The theme colors for the control page, set by the window.
         self.colors = {}
         self.overlay = Overlay()
+        self.others_overlay = Overlay()
         self.server = Server(self)
         self.translator = None
         self.listener = Listener(cfg)
@@ -153,6 +155,7 @@ class Engine:
         self.loop, self.main = asyncio.get_running_loop(), asyncio.current_task()
         self.changed = asyncio.Event()
         self.ready.set()
+        subtitles = asyncio.create_task(self._send_subtitles())
         try:
             while True:
                 try:
@@ -164,7 +167,15 @@ class Engine:
         except asyncio.CancelledError:
             pass
         finally:
+            subtitles.cancel()
             await self.listener.close()
+
+    async def _send_subtitles(self):
+        """Keeps the browser source for listening up to date."""
+        while True:
+            if self.subtitles() != self.others_overlay.source:
+                self.others_overlay.show(self.subtitles())
+            await asyncio.sleep(SUBTITLE_INTERVAL)
 
     async def _keep_connected(self):
         """Waits for Equinox, and connects again when it was restarted or other channels were chosen."""
