@@ -12,6 +12,7 @@ from .config import load_config, save_config
 from .constants import APP_ID, APP_NAME, RUNTIME_DIR
 from .engine import Engine
 from .i18n import tr
+from .log import log, start_log
 from .ui.style import apply_theme
 from .ui.tray import Tray
 from .ui.window import MainWindow
@@ -121,6 +122,8 @@ def run(argv):
         if lock is None:
             QtWidgets.QMessageBox.critical(None, APP_NAME, tr("{app} is already running.", app=APP_NAME))
             return 1
+    start_log()
+    log.info("Pulsar %s started", __version__)
     cfg = load_config()
     apply_theme(app, cfg["theme"], cfg["accent"])
     engine = Engine(cfg)

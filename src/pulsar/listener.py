@@ -8,6 +8,7 @@ from .audio import BLOCK_SIZE, DEVICE_RATE, SPEECH_LEVEL, Resampler
 from .devices import Recorder
 from .equinox import NODE_PREFIX, EquinoxError, ListenOutput, listen_sources, request, restore_fader
 from .i18n import tr
+from .log import log
 from .translator import (
     GEMINI_CHUNK,
     GEMINI_INPUT_RATE,
@@ -31,6 +32,8 @@ IDLE_SECONDS = 30
 # Google ends every connection after about ten minutes and says so around 50 seconds before.
 LEAVE_SECONDS = 35
 MAX_FAILURES = 3
+# Slower answers than this are written to the log.
+SLOW_SECONDS = 8
 SUBTITLE_SECONDS = 6
 NEW_LINE_SECONDS = 2.5
 MAX_SUBTITLE = 160
@@ -94,6 +97,7 @@ class Listener:
         self.done = None
         self.last_answer = 0.0
         self.has_answered = False
+        self.waiting_since = None
         self.closer = BackgroundCloser()
 
     def is_running(self):
@@ -188,7 +192,7 @@ class Listener:
         failures = 0
         while True:
             first = await heard.get()
-            self.has_answered = False
+            self.has_answered, self.waiting_since = False, None
             over = asyncio.Event()
             session = asyncio.create_task(self._session(first, heard, output, over))
             waiting = asyncio.create_task(over.wait())
@@ -197,7 +201,10 @@ class Listener:
                 if not over.is_set():
                     session.result()
                 failures = 0
-            except Exception:
+            except Exception as e:
+                # The key must never end up in the log.
+                reason = (str(e) or type(e).__name__).replace(self.cfg["gemini_key"], "…")
+                log.warning("Listening: the connection failed: %s", reason)
                 failures = 1 if self.has_answered else failures + 1
                 if failures == MAX_FAILURES:
                     raise
@@ -211,6 +218,8 @@ class Listener:
         leaving = asyncio.Event()
         async with connect(self.cfg["gemini_key"], self.language) as session:
             self.is_connected = True
+            opened = time.monotonic()
+            log.info("Listening: connected")
             sending = asyncio.create_task(self._send(session, first, heard, leaving, output))
             receiving = asyncio.create_task(self._receive(session, output, leaving))
             try:
@@ -219,6 +228,7 @@ class Listener:
                     task.result()
                 over.set()
             finally:
+                log.info("Listening: connection over after %d s", time.monotonic() - opened)
                 for task in (sending, receiving):
                     task.cancel()
                 await asyncio.gather(sending, receiving, return_exceptions=True)
@@ -241,6 +251,8 @@ class Listener:
             pending = np.concatenate([pending, block])
             if len(pending) >= GEMINI_CHUNK:
                 chunk, pending = pending[:GEMINI_CHUNK], pending[GEMINI_CHUNK:]
+                if self.waiting_since is None and np.sqrt(np.mean(chunk**2)) > SPEECH_LEVEL:
+                    self.waiting_since = time.monotonic()
                 await session.send_realtime_input(audio=encode(resampler, chunk))
             if deadline and time.monotonic() > deadline:
                 break
@@ -257,17 +269,24 @@ class Listener:
         while output and not output.is_finished() and time.monotonic() < end:
             await asyncio.sleep(0.1)
 
+    def _note_answer(self):
+        if self.waiting_since and time.monotonic() - self.waiting_since > SLOW_SECONDS:
+            log.warning("Listening: no answer from Google for %d s", time.monotonic() - self.waiting_since)
+        self.waiting_since = None
+
     async def _receive(self, session, output, leaving):
         resampler = Resampler(GEMINI_OUTPUT_RATE)
         # receive() ends after every turn of the model, so it has to be restarted.
         while True:
             async for message in session.receive():
                 if message.go_away:
+                    log.info("Listening: Google ends the connection soon")
                     leaving.set()
                 content = message.server_content
                 if not content:
                     continue
                 self.has_answered = True
+                self._note_answer()
                 if content.output_transcription and content.output_transcription.text:
                     self.subtitles.add(content.output_transcription.text)
                     self.last_answer = time.monotonic()

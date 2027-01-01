@@ -90,7 +90,7 @@ python3 -m venv .venv
 - While it speaks, Pulsar turns the channel down in Equinox and back up afterwards. This is the channel's fader, so the original also gets quieter in your stream if it's routed there. *Original meanwhile → As loud as before* leaves it alone
 - It works best with a channel that only carries voices. Music and game sounds count as something to translate
 - Your viewers can read the translation too: *Setup → Copy address of the subtitles for listening* gives you a browser source for it
-- The subtitles over other windows need X11, or XWayland under Wayland, which KDE and GNOME bring along
+- The subtitles over other windows need X11, or XWayland under Wayland, which KDE and GNOME bring along, and the package `xcb-util-cursor` (`libxcb-cursor0` on Debian and Ubuntu)
 
 The fader of the virtual input in Equinox changes how loud the AI voice is.
 
@@ -134,6 +134,7 @@ The AppImage checks GitHub for a new release a few seconds after it starts. If t
 
 - Settings and the Gemini key: `~/.config/pulsar/config.json`, only readable by you
 - If that file can't be read, it's kept as `config.json.broken` and Pulsar starts fresh
+- When connections came and went: `~/.local/state/pulsar/pulsar.log`. What was said isn't in it
 
 ## Development
 
@@ -171,6 +172,7 @@ src/pulsar/
 ├── listener.py     translating what others say
 ├── equinox.py      switching the routes and faders in Equinox
 ├── devices.py      recording and playing sound
+├── log.py          the log file
 ├── audio.py        sample rates and loudness
 ├── server.py       subtitles, control page and commands
 ├── web/            the two pages

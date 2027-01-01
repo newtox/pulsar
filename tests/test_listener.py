@@ -147,3 +147,13 @@ def test_subtitles_start_over_after_a_pause_and_disappear(monkeypatch):
     assert len(subtitles.current()) <= 160 and subtitles.current().startswith("word")
     now[0] += 7
     assert subtitles.current() == ""
+
+
+def test_gaps_are_logged_without_what_was_said(engine, sessions, monkeypatch, caplog):
+    caplog.set_level("INFO", "pulsar")
+    monkeypatch.setattr(listener, "SLOW_SECONDS", 0)
+    get(engine, "/api/listen?to=on")
+    wait_for(lambda: "no answer" in caplog.text)
+    get(engine, "/api/listen?to=off")
+    wait_for(lambda: "connection over" in caplog.text)
+    assert "connected" in caplog.text and "Hello" not in caplog.text

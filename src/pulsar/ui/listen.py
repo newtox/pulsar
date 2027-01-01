@@ -52,7 +52,8 @@ class ListenPage(QtWidgets.QWidget):
         return chooser
 
     def _on_no_overlay(self):
-        self.win.status_note = tr("The subtitles can only be shown here. Over other windows, they need XWayland.")
+        self.win.status_note = tr("The subtitles can only be shown here. Over other windows, they need XWayland "
+                                  "and the package xcb-util-cursor.")
 
     def toggle(self):
         if not self.cfg["gemini_key"]:

@@ -207,7 +207,7 @@
   "Speak": "Sprechen",
   "Stop listening": "Zuhören beenden",
   "Translate others": "Andere übersetzen",
-  "The subtitles can only be shown here. Over other windows, they need XWayland.": "Die Untertitel gibt es nur hier. Für andere Fenster brauchen sie XWayland.",
   "Copy address of the subtitles for speaking": "Adresse der Untertitel beim Sprechen kopieren",
-  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren"
+  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren",
+  "The subtitles can only be shown here. Over other windows, they need XWayland and the package xcb-util-cursor.": "Die Untertitel gibt es nur hier. Für andere Fenster brauchen sie XWayland und das Paket xcb-util-cursor."
 }

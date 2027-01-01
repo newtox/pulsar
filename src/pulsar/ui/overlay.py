@@ -5,6 +5,7 @@ import sys
 from PySide6 import QtCore
 
 from ..i18n import tr
+from ..log import log
 
 
 class SubtitleOverlay(QtCore.QObject):
@@ -50,7 +51,6 @@ class SubtitleOverlay(QtCore.QObject):
         source = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         environment.insert("PYTHONPATH", source)
         process.setProcessEnvironment(environment)
-        process.setProcessChannelMode(QtCore.QProcess.ProcessChannelMode.ForwardedErrorChannel)
         process.readyReadStandardOutput.connect(lambda: self._on_moved(process))
         process.finished.connect(lambda: self._on_finished(process))
         process.start(self.command[0], [*self.command[1:], json.dumps(position)])
@@ -58,9 +58,11 @@ class SubtitleOverlay(QtCore.QObject):
 
     def _on_finished(self, process):
         """Without X11 there is no window. Starting it again and again wouldn't help."""
+        reason = bytes(process.readAllStandardError()).decode("utf-8", "replace").strip()
         process.deleteLater()
         if process is self.process:
             self.process, self.shown, self.is_broken = None, None, True
+            log.warning("The subtitle window ended with %s: %s", process.exitCode(), reason)
             self.failed.emit()
 
     def _on_moved(self, process):
