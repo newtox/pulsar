@@ -13,4 +13,4 @@ RESOURCES = Path(__file__).resolve().parent / "resources"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 PORT = 8765
 # The Twitch app that streamers sign in to. This ID isn't secret, and there is no secret that belongs to it.
-TWITCH_CLIENT_ID = os.environ.get("PULSAR_TWITCH_CLIENT_ID") or ""
+TWITCH_CLIENT_ID = os.environ.get("PULSAR_TWITCH_CLIENT_ID") or "17n1dv3v5c9hkle88smfhb1jf6ltgo"
