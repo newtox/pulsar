@@ -15,6 +15,7 @@ Speak another language live with an AI voice. Pulsar listens to your microphone,
 - **Your own voice is gone while the AI speaks**, and the translation is as loud as you normally are
 - **Stop works at once**, even in the middle of a sentence. When the time runs out, the last sentence is finished first
 - **Test**: only you hear the translation, on your headphones
+- **Hear yourself**: if you like, you hear the live translation too. It can be switched on and off while the AI speaks
 - **Listen**: others speak their language, you hear yours on your headphones and read it in subtitles, in the window or as a browser source. Both directions work at the same time
 - **Subtitles** of what you really say, as a browser source for your stream
 - **Ready for stream decks**: simple web addresses start and stop everything
@@ -102,6 +103,7 @@ Pulsar answers web addresses on this computer, so any button that can open one w
 | `…/api/start?lang=ja&seconds=120` | Starts for 10 to 600 seconds |
 | `…/api/stop` | Stops at once |
 | `…/api/test?lang=ja` | Only you hear it |
+| `…/api/monitor` | You hear the live translation yourself, or not anymore. `?to=on` and `?to=off` don't switch it over |
 | `…/api/output?only=B2` | With Equinox: translates only on B2, or on all outputs without `only=` |
 | `…/api/listen` | Starts or stops listening to others. `?to=on` and `?to=off` don't switch it over |
 | `…/api/speaks?lang=de` | The language you speak. It can't be translated into |
