@@ -79,6 +79,7 @@
     <button id="test" type="button" data-text="test"></button>
     <button id="toggle"></button>
   </div>
+  <button id="listen" type="button"></button>
 </form>
 <script>
   const { texts, languages: names } = __DATA__;
@@ -143,6 +144,9 @@
     $("toggle").classList.toggle("stop", Boolean(state.running));
     $("toggle").disabled = !state.running && blocked;
     $("test").disabled = state.running || blocked;
+    $("listen").textContent = state.listening ? texts.listen_stop : texts.listen;
+    $("listen").disabled = !state.listening && state.needs_key;
+    $("listen").title = state.listen_text ?? "";
   }
 
   function show(next) {
@@ -205,6 +209,7 @@
   $("spoken").append(...languages.map(([code, name]) => new Option(name, code)));
   $("spoken").onchange = () => call(`/api/speaks?lang=${$("spoken").value}`);
   $("output").onchange = () => call(`/api/output?only=${$("output").value}`);
+  $("listen").onclick = () => call(`/api/listen?to=${state.listening ? "off" : "on"}`);
   $("test").onclick = () => start("test");
   $("search").oninput = filter;
   $("search").onkeydown = (event) => {
