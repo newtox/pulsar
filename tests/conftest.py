@@ -13,7 +13,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from pulsar import config, equinox, listener, translator  # noqa: E402
+from pulsar import config, equinox, listener, outputs, translator  # noqa: E402
 from pulsar.engine import Engine  # noqa: E402
 
 CHANNELS = [
@@ -70,7 +70,11 @@ class FakeEquinox:
             except OSError:
                 return
             with conn, conn.makefile("rb") as lines:
-                request = json.loads(lines.readline())
+                line = lines.readline()
+                if not line:
+                    # Pulsar quit before it asked anything.
+                    continue
+                request = json.loads(line)
                 if request["command"] == "route":
                     routes = self.channel(request["channel"])["routes"]
                     if request["on"] and request["bus"] not in routes:
@@ -169,7 +173,8 @@ def engine(cfg, mixer, monkeypatch):
     """The engine with a fake Equinox, sound and Gemini, on a free port."""
     monkeypatch.setattr(equinox, "Recorder", FakeRecorder)
     monkeypatch.setattr(listener, "Recorder", FakeRecorder)
-    monkeypatch.setattr(equinox, "Player", FakePlayer)
+    for module in (equinox, outputs):
+        monkeypatch.setattr(module, "Player", FakePlayer)
     monkeypatch.setattr(FakePlayer, "played", [])
 
     @contextlib.asynccontextmanager

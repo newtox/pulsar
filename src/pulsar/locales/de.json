@@ -169,7 +169,6 @@
   "Violet": "Violett",
   "Without a payment method at Google it can't cost anything. Google may use what you say to improve its products then.": "Ohne Zahlungsmethode bei Google kann dich das nichts kosten. Google darf dann aber das Gesagte nutzen, um seine Produkte zu verbessern.",
   "You speak this language yourself.": "Diese Sprache sprichst du selbst.",
-  "Your microphone may still be off in Equinox: {error}": "Dein Mikrofon ist in Equinox vielleicht noch aus: {error}",
   "start hidden in the system tray, e.g. when starting at login": "versteckt im Infobereich starten, z. B. beim Anmelden",
   "your headphones": "deine Kopfhörer",
   "{app} is already running.": "{app} läuft bereits.",
@@ -190,7 +189,6 @@
   "Equinox needs a second virtual input to listen to.": "Equinox braucht einen zweiten virtuellen Eingang zum Zuhören.",
   "Listening to {channel}": "Hört zu: {channel}",
   "Translating {channel}": "Übersetzt: {channel}",
-  "The channel may still be quiet in Equinox: {error}": "Der Kanal ist in Equinox vielleicht noch leise: {error}",
   "Voice and subtitles": "Stimme und Untertitel",
   "Only voice": "Nur Stimme",
   "Only subtitles": "Nur Untertitel",
@@ -207,5 +205,7 @@
   "Stop listening": "Zuhören beenden",
   "Translate others": "Andere übersetzen",
   "Copy address of the subtitles for speaking": "Adresse der Untertitel beim Sprechen kopieren",
-  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren"
+  "Copy address of the subtitles for listening": "Adresse der Untertitel beim Zuhören kopieren",
+  "Your microphone may still be off: {error}": "Dein Mikrofon ist vielleicht noch aus: {error}",
+  "The original may still be quiet: {error}": "Das Original ist vielleicht noch leise: {error}"
 }

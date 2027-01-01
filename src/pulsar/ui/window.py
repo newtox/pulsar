@@ -306,7 +306,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def choose_channels(self):
         """Lets the user choose which Equinox channels are used."""
-        dialog = ChannelsDialog(self, self.engine.channels, self.cfg)
+        dialog = ChannelsDialog(self, self.engine.mixer.channels, self.cfg)
         if dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             self._set("microphone", dialog.microphone.currentData())
             self._set("voice_input", dialog.voice_input.currentData())

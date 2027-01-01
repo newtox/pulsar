@@ -66,7 +66,7 @@ def test_missing_key(window, cfg):
 
 
 def test_channels(window, cfg):
-    dialog = ChannelsDialog(window, window.engine.channels, cfg)
+    dialog = ChannelsDialog(window, window.engine.mixer.channels, cfg)
     assert dialog.microphone.currentText() == "HW1 · Rode"
     assert dialog.voice_input.currentText() == "V1 · System Audio"
 
@@ -88,7 +88,7 @@ def test_outputs_say_who_hears_what(window, cfg, mixer):
 
 
 def test_windows_cant_fill_the_screen(window, cfg):
-    for dialog in (KeyDialog(window, ""), ChannelsDialog(window, window.engine.channels, cfg)):
+    for dialog in (KeyDialog(window, ""), ChannelsDialog(window, window.engine.mixer.channels, cfg)):
         dialog.show()
         QtWidgets.QApplication.processEvents()
         assert dialog.minimumSize() == dialog.maximumSize() == dialog.size()

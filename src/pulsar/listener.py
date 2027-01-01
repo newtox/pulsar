@@ -5,8 +5,7 @@ from collections import deque
 import numpy as np
 
 from .audio import BLOCK_SIZE, DEVICE_RATE, SPEECH_LEVEL, Resampler
-from .devices import Recorder
-from .equinox import NODE_PREFIX, EquinoxError, ListenOutput, listen_sources, request, restore_fader
+from .devices import Recorder, SoundError
 from .i18n import tr
 from .log import log
 from .translator import (
@@ -82,12 +81,14 @@ class Subtitles:
 
 
 class Listener:
-    """Translates what others say on a virtual input of Equinox, until it's stopped.
+    """Translates what others say until it's stopped.
     It's only connected to Gemini while somebody speaks.
     """
 
     def __init__(self, cfg):
         self.cfg = cfg
+        # Set by the engine.
+        self.mixer = None
         self.language = cfg["listen_target"]
         self.source_name = ""
         self.subtitles = Subtitles()
@@ -113,6 +114,8 @@ class Listener:
             return
         if not self.cfg["gemini_key"]:
             raise TranslationError(tr("The Gemini key is missing."))
+        if self.mixer is None:
+            raise TranslationError(tr("Starting …"))
         self.language, self.error = language, ""
         self.subtitles = Subtitles()
         self.done = asyncio.Event()
@@ -123,22 +126,18 @@ class Listener:
             self.done.set()
 
     async def close(self):
-        """Stops and waits until the fader in Equinox is back."""
+        """Stops and waits until the original is as loud as before."""
         self.stop()
         if self.task:
             await asyncio.wait([self.task])
 
     async def _run(self):
         loop = asyncio.get_running_loop()
-        recorder = output = work = None
+        recorder = source = output = work = None
         try:
-            await restore_fader(self.cfg)
-            channels = await request("state")
-            source = self._choose_source(channels)
+            source = await self._open_source()
+            output = source.output
             heard, gate = asyncio.Queue(), SpeechGate()
-            if self.cfg["listen_output"] != "subtitles":
-                output = ListenOutput(self.cfg, channels, source)
-                output.begin()
 
             def on_block(samples):
                 if output:
@@ -149,8 +148,7 @@ class Listener:
                         heard.put_nowait(block)
 
             # The recorder calls from another thread.
-            recorder = Recorder(f"{NODE_PREFIX}{source.lower()}.monitor",
-                                lambda samples: loop.call_soon_threadsafe(on_block, samples))
+            recorder = Recorder(source.device, lambda samples: loop.call_soon_threadsafe(on_block, samples))
             recorder.start()
             work = asyncio.create_task(self._listen(heard, output))
             waiting = asyncio.create_task(self.done.wait())
@@ -167,20 +165,19 @@ class Listener:
                 self.closer.close(work)
             if recorder:
                 recorder.stop()
-            if output:
+            if source:
                 try:
-                    await output.end()
-                except EquinoxError as e:
-                    self.error = tr("The channel may still be quiet in Equinox: {error}", error=e)
+                    await source.close()
+                except SoundError as e:
+                    self.error = tr("The original may still be quiet: {error}", error=e)
 
-    def _choose_source(self, channels):
-        sources = listen_sources(channels, self.cfg["voice_input"])
-        if not sources:
-            raise EquinoxError(tr("Equinox needs a second virtual input to listen to."))
-        source = self.cfg["listen_source"] or next(iter(sources))
-        if source not in sources:
-            raise EquinoxError(tr("The channel {key} is hidden in Equinox.", key=source))
-        self.source_name = sources[source]
+    async def _open_source(self):
+        chosen = self.cfg[self.mixer.source_key]
+        if not chosen:
+            await self.mixer.refresh()
+            chosen = next(iter(self.mixer.sources()), "")
+        source = await self.mixer.listen(chosen, with_voice=self.cfg["listen_output"] != "subtitles")
+        self.source_name = self.mixer.sources().get(chosen, chosen)
         return source
 
     async def _listen(self, heard, output):

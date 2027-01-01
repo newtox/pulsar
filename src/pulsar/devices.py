@@ -10,6 +10,10 @@ from .audio import BLOCK_SIZE, DEVICE_RATE
 RECONNECT_SECONDS = 2
 
 
+class SoundError(Exception):
+    """The sound isn't set up the way a translation needs it. The message is shown as it is."""
+
+
 def pulse_format():
     return [f"--rate={DEVICE_RATE}", "--channels=1", "--format=float32le", "--raw"]
 
@@ -33,7 +37,7 @@ class Recorder:
         self.process.wait()
 
     def _record(self):
-        # Ctrl+C must not stop the recording before the routes in Equinox are back.
+        # Ctrl+C must not stop the recording before the microphone is back.
         self.process = subprocess.Popen(["parec", f"--device={self.source}", "--latency-msec=20", *pulse_format()],
                                         stdout=subprocess.PIPE, start_new_session=True)
 

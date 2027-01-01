@@ -2,9 +2,10 @@ import asyncio
 import contextlib
 import threading
 
+from . import equinox
 from .config import save_config
 from .constants import PORT
-from .equinox import EquinoxError, EquinoxOutput, device_name, listen_sources, output_buses, request, restore_fader
+from .devices import SoundError
 from .i18n import tr
 from .languages import language_names
 from .listener import Listener
@@ -16,7 +17,7 @@ SUBTITLE_INTERVAL = 0.2
 
 
 class Engine:
-    """Connects Equinox, the translator and the web server in a thread of its own,
+    """Connects the sound, the translator and the web server in a thread of its own,
     so the window never has to wait for them.
     """
 
@@ -30,7 +31,7 @@ class Engine:
         self.server = Server(self)
         self.translator = None
         self.listener = Listener(cfg)
-        self.channels = {}
+        self.mixer = None
         # The outputs of the microphone by key, with their names.
         self.outputs = {}
         self.problem = tr("Starting …")
@@ -46,7 +47,7 @@ class Engine:
         self.ready.wait(5)
 
     def shut_down(self):
-        """Ends everything and waits until the routes in Equinox are back."""
+        """Ends everything and waits until the sound is as it was before."""
         if self.thread.is_alive():
             self.loop.call_soon_threadsafe(self.main.cancel)
             self.thread.join(8)
@@ -61,7 +62,7 @@ class Engine:
         self.loop.call_soon_threadsafe(work)
 
     def reconnect(self):
-        """Connects to Equinox again, after other channels were chosen."""
+        """Sets up the sound again, after other devices were chosen."""
         self.loop.call_soon_threadsafe(self.changed.set)
 
     # Called from the engine's thread
@@ -168,7 +169,7 @@ class Engine:
             pass
         finally:
             subtitles.cancel()
-            await self.listener.close()
+            await self._change_mixer(None)
 
     async def _send_subtitles(self):
         """Keeps the browser source for listening up to date."""
@@ -177,24 +178,33 @@ class Engine:
                 self.others_overlay.show(self.subtitles())
             await asyncio.sleep(SUBTITLE_INTERVAL)
 
+    async def _change_mixer(self, mixer):
+        await self.listener.close()
+        if self.mixer:
+            await self.mixer.close()
+        self.mixer = self.listener.mixer = mixer
+
     async def _keep_connected(self):
-        """Waits for Equinox, and connects again when it was restarted or other channels were chosen."""
+        """Waits for the sound, and sets it up again when a device was gone or others were chosen."""
         while True:
             self.changed.clear()
-            output = EquinoxOutput(self.cfg)
+            if self.mixer is None:
+                await self._change_mixer(equinox.EquinoxMixer(self.cfg))
+            output = self.mixer.output()
             translator = Translator(self.cfg, output, self.overlay)
             try:
+                await self.mixer.open()
                 await output.open(translator.on_voice)
                 self.translator = translator
-                self._show_channels(await request("state"))
+                await self._refresh()
                 if not self.listener.is_running():
-                    await restore_fader(self.cfg)
+                    await self.mixer.restore()
                 await self._watch()
-            except EquinoxError as e:
+            except SoundError as e:
                 self.problem = str(e)
                 # The user may have to choose other channels to solve it.
-                with contextlib.suppress(EquinoxError):
-                    self.channels = await request("state")
+                with contextlib.suppress(SoundError):
+                    await self.mixer.refresh()
             finally:
                 self.translator = None
                 await self._disconnect(translator, output)
@@ -202,27 +212,26 @@ class Engine:
                 await asyncio.sleep(RETRY_SECONDS)
 
     async def _watch(self):
-        """Returns when other channels were chosen.
+        """Returns when other devices were chosen.
 
         Raises:
-            EquinoxError: If Equinox is gone.
+            SoundError: If Equinox or a device is gone.
         """
         while not self.changed.is_set():
             try:
                 await asyncio.wait_for(self.changed.wait(), RETRY_SECONDS)
             except TimeoutError:
-                self._show_channels(await request("state"))
+                await self._refresh()
 
-    def sources(self):
-        """The channels that can be listened to, with their names."""
-        return listen_sources(self.channels, self.cfg["voice_input"])
-
-    def _show_channels(self, channels):
-        self.channels = channels
+    async def _refresh(self):
+        await self.mixer.refresh()
         # During a translation, the microphone is off some of its outputs.
         if not self.is_running():
-            buses = output_buses(channels[self.cfg["microphone"]]) if self.cfg["microphone"] in channels else []
-            self.outputs = {bus: device_name(channels, bus) for bus in buses}
+            self.outputs = self.mixer.outputs()
+
+    def sources(self):
+        """What can be listened to, with the names."""
+        return self.mixer.sources() if self.mixer else {}
 
     async def _disconnect(self, translator, output):
         translator.stop()
@@ -230,6 +239,6 @@ class Engine:
             await asyncio.wait([translator.task])
         try:
             await output.close()
-        except EquinoxError:
-            # The routes stay saved and are put back once Equinox runs again.
+        except SoundError:
+            # The routes of Equinox stay saved and are put back once it runs again.
             pass

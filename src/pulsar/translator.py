@@ -154,7 +154,7 @@ class Translator:
             try:
                 await player.end()
             except Exception as e:
-                self.error = tr("Your microphone may still be off in Equinox: {error}", error=e)
+                self.error = tr("Your microphone may still be off: {error}", error=e)
             self.state = "idle"
             if work:
                 self.closer.close(work)
