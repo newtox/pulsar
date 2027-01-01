@@ -28,3 +28,14 @@ def test_search():
     assert search(names, "TURK")[0] == "tr" and search(names, "xyz") == []
     assert set(search(names, "")) == set(names)
     assert same_language("pt-BR", "pt-PT") and not same_language("de", "en")
+
+
+def test_names_are_translated():
+    from pulsar import i18n
+    assert set(i18n.load_catalog("de")["_languages"]) == set(LANGUAGES)
+    try:
+        i18n.set_language("de")
+        assert language_names()["tr"] == "Türkisch"
+        assert search(language_names(), "turk") == ["tr"]
+    finally:
+        i18n.set_language("en")
