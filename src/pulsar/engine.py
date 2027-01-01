@@ -191,8 +191,10 @@ class Engine:
             await self.reward.close()
 
     async def _send_subtitles(self):
-        """Keeps the browser source for listening up to date."""
+        """Keeps the browser source for listening up to date, and hides old words in the one for speaking."""
         while True:
+            if self.overlay.source and self.translator and not self.translator.subtitles.current():
+                self.overlay.show("")
             if self.subtitles() != self.others_overlay.source:
                 self.others_overlay.show(self.subtitles())
             await asyncio.sleep(SUBTITLE_INTERVAL)

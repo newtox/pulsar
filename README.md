@@ -17,7 +17,7 @@ Speak another language live with an AI voice. Pulsar listens to your microphone,
 - **Test**: only you hear the translation, on your headphones
 - **Hear yourself**: if you like, you hear the live translation too. It can be switched on and off while the AI speaks
 - **Listen**: others speak their language, you hear yours on your headphones and read it in subtitles, in the window or as a browser source. Both directions work at the same time
-- **Subtitles** of what you really say, as a browser source for your stream
+- **Subtitles** of what you really say, as a browser source for your stream. They disappear when you pause
 - **Twitch reward**: viewers choose with channel points which language you speak next. If something doesn't work, they get their points back
 - **Ready for stream decks**: simple web addresses start and stop everything
 - Start at login, tray icon that shows a running translation, dark, light and system theme with five accent colors
@@ -196,6 +196,7 @@ src/pulsar/
 ├── reward.py       the Twitch reward and its redemptions
 ├── twitch.py       signing in to Twitch
 ├── wishes.py       which language a viewer wrote
+├── subtitles.py    the latest words, until nobody has spoken for a while
 ├── outputs.py      playing the translation, and turning the original down
 ├── devices.py      recording and playing sound
 ├── log.py          the log file

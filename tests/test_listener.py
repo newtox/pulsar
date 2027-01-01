@@ -6,7 +6,8 @@ import pytest
 
 from conftest import FakePlayer, FakeRecorder, FakeSession, wait_for
 from pulsar import listener
-from pulsar.listener import LEAD_BLOCKS, TAIL_BLOCKS, SpeechGate, Subtitles
+from pulsar.listener import LEAD_BLOCKS, TAIL_BLOCKS, SpeechGate
+from pulsar.subtitles import Subtitles
 from test_engine import get, live
 
 LOUD, QUIET = np.full(480, 0.2, dtype=np.float32), np.zeros(480, dtype=np.float32)

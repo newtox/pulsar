@@ -8,6 +8,7 @@ from .audio import BLOCK_SIZE, DEVICE_RATE, SPEECH_LEVEL, Resampler
 from .devices import Recorder, SoundError
 from .i18n import tr
 from .log import log
+from .subtitles import Subtitles
 from .translator import (
     GEMINI_CHUNK,
     GEMINI_INPUT_RATE,
@@ -33,9 +34,6 @@ LEAVE_SECONDS = 35
 MAX_FAILURES = 3
 # Slower answers than this are written to the log.
 SLOW_SECONDS = 8
-SUBTITLE_SECONDS = 6
-NEW_LINE_SECONDS = 2.5
-MAX_SUBTITLE = 160
 
 
 class SpeechGate:
@@ -59,25 +57,6 @@ class SpeechGate:
             return [samples]
         self.before.append(samples)
         return []
-
-
-class Subtitles:
-    """The latest words of the translation. They disappear when nobody has spoken for a while."""
-
-    def __init__(self):
-        self.text = ""
-        self.changed_at = 0.0
-
-    def add(self, text):
-        now = time.monotonic()
-        if now - self.changed_at > NEW_LINE_SECONDS:
-            self.text = ""
-        self.text, self.changed_at = self.text + text, now
-        if len(self.text) > MAX_SUBTITLE:
-            self.text = self.text[-MAX_SUBTITLE:].partition(" ")[2]
-
-    def current(self):
-        return self.text.strip() if time.monotonic() - self.changed_at < SUBTITLE_SECONDS else ""
 
 
 class Listener:

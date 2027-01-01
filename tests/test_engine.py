@@ -1,3 +1,4 @@
+import asyncio
 import json
 import urllib.error
 import urllib.request
@@ -6,7 +7,7 @@ import pytest
 from websockets.exceptions import InvalidStatus
 from websockets.sync.client import connect
 
-from conftest import FakePlayer, wait_for
+from conftest import FakePlayer, FakeSession, wait_for
 from pulsar import config
 from pulsar.engine import Engine
 
@@ -90,6 +91,19 @@ def test_hearing_yourself_can_be_switched_meanwhile(engine, mixer, cfg):
     get(engine, "/api/stop")
     wait_for(lambda: not engine.is_running())
     assert mixer.routes() == BEFORE and config.load_config()["monitor"] is True
+
+
+def test_subtitles_disappear_in_a_pause(engine, monkeypatch):
+    async def silence(_self):
+        await asyncio.sleep(60)
+        yield
+
+    monkeypatch.setattr("pulsar.subtitles.SUBTITLE_SECONDS", 0.3)
+    get(engine, "/api/start")
+    wait_for(lambda: engine.overlay.text)
+    monkeypatch.setattr(FakeSession, "receive", silence)
+    wait_for(lambda: not engine.overlay.text)
+    assert engine.is_running()
 
 
 def test_time_runs_out(engine, mixer, monkeypatch):

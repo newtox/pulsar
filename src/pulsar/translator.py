@@ -7,6 +7,7 @@ from .audio import DEVICE_RATE, Resampler
 from .i18n import tr
 from .languages import same_language
 from .outputs import MonitoredOutput
+from .subtitles import Subtitles
 
 MODEL = "gemini-3.5-live-translate-preview"
 # Both sample rates are dictated by the Gemini Live API.
@@ -76,6 +77,7 @@ class Translator:
     def __init__(self, cfg, output, overlay):
         self.cfg, self.output, self.overlay = cfg, output, overlay
         self.monitored = MonitoredOutput(cfg, output)
+        self.subtitles = Subtitles()
         self.on_samples = None
         self.language = cfg["target"]
         self.seconds = cfg["seconds"]
@@ -136,6 +138,7 @@ class Translator:
         player = self.output.headphones if self.is_test else self.monitored
         # The subtitles of a test must not show up in the stream.
         self.overlay.hidden = self.is_test
+        self.subtitles = Subtitles()
         work = None
         try:
             # Muting right away is safe, the microphone is already being queued.
@@ -192,7 +195,6 @@ class Translator:
 
     async def _receive(self, session, player, done):
         resampler = Resampler(GEMINI_OUTPUT_RATE)
-        spoken = ""
         # receive() ends after every turn of the model, so it has to be restarted.
         while True:
             async for message in session.receive():
@@ -202,8 +204,8 @@ class Translator:
                 if not content:
                     continue
                 if content.input_transcription and content.input_transcription.text:
-                    spoken += content.input_transcription.text
-                    self.overlay.show(spoken)
+                    self.subtitles.add(content.input_transcription.text)
+                    self.overlay.show(self.subtitles.current())
                 for samples in decode(resampler, content):
                     player.add_translation(samples)
                     self.last_audio = time.monotonic()
